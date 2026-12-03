@@ -15294,7 +15294,7 @@
     "@settingsApplePlayerUi": {
         "description": "Settings label on iPhone and iPad for choosing which player plays video"
     },
-    "settingsApplePlayerUiDescription": "El reproductor natiu d'estil Apple no té enviament a altres dispositius, retard d'àudio ni botó de PiP, i el bloqueig de la rotació només hi és a TV en directe",
+    "settingsApplePlayerUiDescription": "El reproductor natiu d'estil Apple no té enviament a altres dispositius ni botó de PiP, i el bloqueig de la rotació només hi és a TV en directe",
     "@settingsApplePlayerUiDescription": {
         "description": "Settings description for the video player choice, listing what the native Apple style player lacks"
     },
@@ -19770,5 +19770,119 @@
     "sharedChangeForEveryone": "Canvia per a tothom",
     "@sharedChangeForEveryone": {
         "description": "Button: change a shared series recording for all users"
+    },
+    "settingsAudioPassthroughSystemNote": "El teu dispositiu Apple decideix pel seu compte quin àudio arriba intacte al teu receptor. DTS i TrueHD sempre es descodifiquen primer al dispositiu.",
+    "@settingsAudioPassthroughSystemNote": {
+        "description": "Read-only note in Audio settings on iPhone, iPad, Apple TV and Mac, where the system handles passthrough and the app has no passthrough controls"
+    },
+    "profilePictureChange": "Canvia la imatge",
+    "@profilePictureChange": {
+        "description": "Menu item on the signed-in profile in the Switch User screen that opens a picker for a new profile picture"
+    },
+    "profilePictureRemove": "Elimina la imatge",
+    "@profilePictureRemove": {
+        "description": "Menu item on the signed-in profile in the Switch User screen that removes its profile picture"
+    },
+    "profilePictureEditHint": "Canvia la imatge de perfil",
+    "@profilePictureEditHint": {
+        "description": "Tooltip and screen reader label of the camera button on the signed-in profile's avatar in the Switch User screen"
+    },
+    "profilePictureUnsupported": "Aquesta imatge no es pot fer servir com a imatge de perfil a {server}",
+    "@profilePictureUnsupported": {
+        "description": "Error under the signed-in profile in the Switch User screen when the picked file can't be used. {server} is the server's product name",
+        "placeholders": {
+            "server": {
+                "type": "String",
+                "example": "Jellyfin"
+            }
+        }
+    },
+    "profilePictureFailed": "No s'ha pogut actualitzar la imatge de perfil",
+    "@profilePictureFailed": {
+        "description": "Error under the signed-in profile in the Switch User screen when changing or removing its picture failed"
+    },
+    "mediaBarSortOrder": "Ordre",
+    "@mediaBarSortOrder": {
+        "description": "Setting for how selected media bar slides are ordered"
+    },
+    "mediaBarSortOrderDescription": "Ordre en què es mostren les diapositives seleccionades de la barra multimèdia",
+    "@mediaBarSortOrderDescription": {
+        "description": "Description for the media bar sort order setting"
+    },
+    "mediaBarSortDefault": "Per defecte de la font",
+    "@mediaBarSortDefault": {
+        "description": "Media bar sort order option: keep the order chosen by the selected source"
+    },
+    "mediaBarSortRandom": "Aleatori",
+    "@mediaBarSortRandom": {
+        "description": "Media bar sort order option: display selected slides in random order"
+    },
+    "mediaBarSortDateAddedNewest": "Data d'addició (més recents primer)",
+    "@mediaBarSortDateAddedNewest": {
+        "description": "Media bar sort order option: newest added to library first"
+    },
+    "mediaBarSortDateAddedOldest": "Data d'addició (més antigues primer)",
+    "@mediaBarSortDateAddedOldest": {
+        "description": "Media bar sort order option: oldest added to library first"
+    },
+    "mediaBarSortReleaseDateNewest": "Data de llançament (més recents primer)",
+    "@mediaBarSortReleaseDateNewest": {
+        "description": "Media bar sort order option: newest release or air date first"
+    },
+    "mediaBarSortReleaseDateOldest": "Data de llançament (més antigues primer)",
+    "@mediaBarSortReleaseDateOldest": {
+        "description": "Media bar sort order option: oldest release or air date first"
+    },
+    "showOriginalTitle": "Mostra el títol original",
+    "@showOriginalTitle": {
+        "description": "Settings label for choosing how an item's original title is displayed"
+    },
+    "showOriginalTitleDetailsDescription": "Mostra el títol original a les pàgines de detalls quan és diferent del títol localitzat",
+    "@showOriginalTitleDetailsDescription": {
+        "description": "Subtitle for the Show Original Title setting on the Details Page settings screen"
+    },
+    "showOriginalTitleLibraryDescription": "Mostra el títol original als elements de la biblioteca quan és diferent del títol localitzat",
+    "@showOriginalTitleLibraryDescription": {
+        "description": "Subtitle for the Show Original Title setting on the Libraries settings screen"
+    },
+    "originalTitleModeOff": "Desactivat",
+    "@originalTitleModeOff": {
+        "description": "Option label to show only the localized title"
+    },
+    "originalTitleModeReplace": "Mostra el títol original",
+    "@originalTitleModeReplace": {
+        "description": "Option label to replace the localized title with the original title"
+    },
+    "originalTitleModeParentheses": "Mostra entre parèntesis",
+    "@originalTitleModeParentheses": {
+        "description": "Option label to append the original title in parentheses after the localized title"
+    },
+    "preferFileDefaultAudioTrackDescription": "Tria la pista que el fitxer marca com a predeterminada abans de fer coincidir els idiomes.",
+    "@preferFileDefaultAudioTrackDescription": {
+        "description": "Description for the Prefer Default Audio Track setting, which picks the track the file flags as default before any language matching"
+    },
+    "mediaBarFollowedFirst": "Primer les sèries seguides",
+    "@mediaBarFollowedFirst": {
+        "description": "Setting that puts series the user has started at the front of the media bar"
+    },
+    "mediaBarFollowedFirstDescription": "Les sèries que has començat o que has marcat com a preferides apareixen primer.",
+    "@mediaBarFollowedFirstDescription": {
+        "description": "Description of the followed series first setting"
+    },
+    "shuffleBackdrops": "Telons de fons en ordre aleatori",
+    "@shuffleBackdrops": {
+        "description": "Setting to randomize the order of cycling backdrop images on the details screen"
+    },
+    "shuffleBackdropsDescription": "Mostra els telons de fons en l'ordre del servidor o en ordre aleatori",
+    "@shuffleBackdropsDescription": {
+        "description": "Subtitle explaining the Shuffle Backdrops setting on the details screen"
+    },
+    "backdropDuration": "Durada del teló de fons",
+    "@backdropDuration": {
+        "description": "Setting for how long each backdrop image is displayed before cycling to the next on the details screen"
+    },
+    "originalTitleModeSubtitle": "Mostra com a subtítol",
+    "@originalTitleModeSubtitle": {
+        "description": "Option label to display the original title on a smaller line beneath the localized title"
     }
 }

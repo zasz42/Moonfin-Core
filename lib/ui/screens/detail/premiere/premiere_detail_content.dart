@@ -11,6 +11,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../preference/detail_section_layout.dart';
 import '../../../../preference/user_preferences.dart';
 import '../../../../util/platform_detection.dart';
+import '../../../widgets/baked_gradient.dart';
 import '../../../widgets/bottom_nav/bottom_navbar.dart';
 import '../../../widgets/fullscreen_backdrop_switcher.dart';
 import '../../../widgets/live_tv/incomplete_recording.dart';
@@ -21,6 +22,7 @@ import '../../../widgets/seerr/seerr_item_status.dart';
 import '../detail_layout_metrics.dart';
 import '../detail_page.dart';
 import '../item_detail_screen.dart';
+import '../../../../util/original_title.dart';
 
 /// The title centered over its backdrop, filling the first screen, with the
 /// buttons and ratings under it. Every other part of the page is a section
@@ -321,32 +323,28 @@ class _PremiereDetailContentState extends State<PremiereDetailContent>
                   duration: const Duration(milliseconds: 350),
                   alignment: Alignment.topCenter,
                 ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: const Alignment(0, -0.3),
-                    radius: 1.1,
-                    colors: [
-                      base.withValues(alpha: 0),
-                      base.withValues(alpha: 0.45 * dim),
-                      base.withValues(alpha: 0.85 * dim),
-                    ],
-                    stops: const [0, 0.65, 1],
-                  ),
+              BakedGradient(
+                gradient: RadialGradient(
+                  center: const Alignment(0, -0.3),
+                  radius: 1.1,
+                  colors: [
+                    base.withValues(alpha: 0),
+                    base.withValues(alpha: 0.45 * dim),
+                    base.withValues(alpha: 0.85 * dim),
+                  ],
+                  stops: const [0, 0.65, 1],
                 ),
               ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      base,
-                      base.withValues(alpha: 0.8 * dim + 0.2),
-                      base.withValues(alpha: 0),
-                    ],
-                    stops: const [0.06, 0.42, 0.7],
-                  ),
+              BakedGradient(
+                gradient: LinearGradient(
+                  begin: Alignment.bottomCenter,
+                  end: Alignment.topCenter,
+                  colors: [
+                    base,
+                    base.withValues(alpha: 0.8 * dim + 0.2),
+                    base.withValues(alpha: 0),
+                  ],
+                  stops: const [0.06, 0.42, 0.7],
                 ),
               ),
             ],
@@ -479,7 +477,14 @@ class _PremiereDetailContentState extends State<PremiereDetailContent>
     ];
 
     final showName = partOfShow ? (item.seriesName ?? item.name) : item.name;
-    final Widget mark = logoTag != null && logoId != null && logoId.isNotEmpty
+    final hasLogo = logoTag != null && logoId != null && logoId.isNotEmpty;
+    final origSubtitle = detailOriginalTitleLine(
+      widget.prefs,
+      item,
+      title: showName,
+      hasLogo: hasLogo,
+    );
+    final Widget mark = hasLogo
         ? LogoView(
             imageUrl: _vm.imageApi.getLogoImageUrl(
               logoId,
@@ -490,7 +495,7 @@ class _PremiereDetailContentState extends State<PremiereDetailContent>
             maxHeight: landscape ? math.min(150.0, size.height * 0.22) : 110,
           )
         : Text(
-            showName.toUpperCase(),
+            detailHeading(widget.prefs, item, title: showName).toUpperCase(),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -504,7 +509,23 @@ class _PremiereDetailContentState extends State<PremiereDetailContent>
             ),
           );
 
-    if (!partOfShow) return mark;
+    if (!partOfShow) {
+      if (origSubtitle == null) return mark;
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          mark,
+          const SizedBox(height: 8),
+          OriginalTitleSubtitle(
+            text: origSubtitle,
+            color: AppColorScheme.onBackground.withValues(alpha: 0.78),
+            fontSize: landscape ? 18 : 14,
+            textAlign: TextAlign.center,
+            shadows: shadows,
+          ),
+        ],
+      );
+    }
 
     final number = item.type == 'Episode' ? episodeNumber(item) : null;
     return Column(
@@ -730,6 +751,7 @@ class _PremiereSectionState extends State<_PremiereSection> {
     } else {
       fill = widget.filled ? on.withValues(alpha: 0.04) : Colors.transparent;
     }
+    final radius = AppRadius.circular(14);
 
     return Focus(
       focusNode: widget.wholeNode,
@@ -742,12 +764,13 @@ class _PremiereSectionState extends State<_PremiereSection> {
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        // A row runs on past the frame's edge, so it's cut off there.
+        // A row runs on past the frame's edge, so it's cut off there, and the
+        // border is drawn over it so the cut off card can't cover it.
         clipBehavior: Clip.antiAlias,
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: AppRadius.circular(14),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+        decoration: BoxDecoration(color: fill, borderRadius: radius),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: radius,
           border: Border.all(color: border, width: 2),
         ),
         child: Column(

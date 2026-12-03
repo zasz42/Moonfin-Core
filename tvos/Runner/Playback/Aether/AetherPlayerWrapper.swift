@@ -238,6 +238,12 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
 
     private var foregroundObserver: NSObjectProtocol?
 
+    /// The running reload of a released session and the load it belongs to.
+    private var foregroundRestore: (generation: UInt64, task: Task<Bool, Never>)?
+
+    /// The load a play queued behind that reload was asked for; pause clears it.
+    private var pendingPlayGeneration: UInt64?
+
     /// The engine tears the video pipeline down when the app is suspended
     /// without PiP or background playback keeping it alive, and by its own
     /// contract the host reloads and repauses on foreground return. Without
@@ -254,7 +260,7 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
                 // which registered first, has already run by the time this
                 // executes.
                 Task { @MainActor in
-                    await self?.reloadAfterBackgroundTeardownIfNeeded()
+                    await self?.restoreAfterBackgroundTeardown()
                 }
             }
         #endif
@@ -267,26 +273,55 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
         }
     }
 
-    private func reloadAfterBackgroundTeardownIfNeeded() async {
-        guard ownsEngine, !isAudioOnlySession else { return }
-        // The teardown leaves the session paused with no backend, which is
-        // the one state an ordinary pause never produces.
-        guard state == .paused else { return }
-        guard let engine = Self.sharedEngine(),
-            engine.playbackBackend == .none
-        else { return }
+    private func needsForegroundRestore(_ engine: AetherEngine) -> Bool {
+        ownsEngine && !isAudioOnlySession && engine.needsForegroundVideoRestore
+    }
+
+    /// Reloads a released session once and leaves it paused. Returns false
+    /// when there is no engine, or the reload failed or was superseded.
+    @discardableResult
+    private func restoreAfterBackgroundTeardown() async -> Bool {
+        let generation = loadGeneration
+        if let running = foregroundRestore {
+            let restored = await running.task.value
+            if running.generation == generation { return restored }
+        }
+        guard generation == loadGeneration, let engine = Self.sharedEngine() else {
+            return false
+        }
+        guard needsForegroundRestore(engine) else { return true }
+        if let running = foregroundRestore, running.generation == generation {
+            return await running.task.value
+        }
+        let restore = Task { @MainActor [weak self] () -> Bool in
+            guard let self else { return false }
+            return await self.reloadAfterBackgroundTeardown(engine, generation: generation)
+        }
+        foregroundRestore = (generation, restore)
+        let restored = await restore.value
+        if foregroundRestore?.task == restore { foregroundRestore = nil }
+        return restored
+    }
+
+    private func reloadAfterBackgroundTeardown(
+        _ engine: AetherEngine, generation: UInt64
+    ) async -> Bool {
+        guard ownsEngine, generation == loadGeneration else { return false }
         // The engine's reload restores an older subtitle snapshot after its
         // async load. Re-assert the latest host choice only once that completes.
-        let generation = loadGeneration
         secondaryReloadSelection.beginReload(previouslyActive: lastReadySecondaryActive)
         primaryReloadSelection.beginReload(previouslyActive: lastReadyPrimaryActive)
         do {
             try await engine.reloadAtCurrentPosition()
-            guard ownsEngine, generation == loadGeneration else { return }
+            guard ownsEngine, generation == loadGeneration else { return false }
             reapplySecondaryAfterReload(force: true)
             if engine.isSessionReady { reapplyPrimaryAfterReload(force: true) }
             engine.pause()
+            return true
         } catch {
+            // Ignore the failure of a reload that a newer load or a stop replaced.
+            guard ownsEngine, generation == loadGeneration, !(error is CancellationError)
+            else { return false }
             // Every recovery downstream re-resolves against the server, which
             // the manager refuses for local media, so a recoverable failure
             // here is dropped and the player spins on.
@@ -296,6 +331,24 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
                 "recoverable": false,
                 "message": "Reload after background return failed: \(error)",
             ])
+            return false
+        }
+    }
+
+    /// Runs `action` now, or once a released session is reloaded if the load
+    /// it was asked for is still current.
+    private func afterForegroundRestore(_ action: @escaping @MainActor (AetherEngine) async -> Void) {
+        guard let engine = Self.sharedEngine() else { return }
+        guard foregroundRestore != nil || needsForegroundRestore(engine) else {
+            Task { @MainActor in await action(engine) }
+            return
+        }
+        let generation = loadGeneration
+        Task { @MainActor in
+            guard await self.restoreAfterBackgroundTeardown(),
+                self.ownsEngine, generation == self.loadGeneration
+            else { return }
+            await action(engine)
         }
     }
 
@@ -973,6 +1026,7 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
         var nightMode = false
         var binaural = false
         var loudnessTargetLUFS: Double?
+        var atmosLayout: SpatialSpeakerLayout?
         var declaredDuration: Double?
         var forwardBufferSegments: Int?
     }
@@ -1149,6 +1203,7 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
             engine.stop(resetDisplayCriteria: false)
         }
         isAudioOnlySession = audioOnly
+        applyVolume()
         #if os(iOS) || os(tvOS)
             if audioOnly, let pending = pendingAudioMetadata {
                 applyNowPlayingMetadata(pending)
@@ -1214,6 +1269,8 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
             matchContentEnabled: displayCriteriaMatchingEnabled(),
             panelIsInHDRMode: panelIsInHDRMode(),
             audioBridgeMode: sourceConfiguration.audioBridgeLossless ? .lossless : .surroundCompat,
+            // The engine is built without its object audio decoders, so this only affects E-AC-3 Atmos on the software decode path.
+            objectAudioRendering: sourceConfiguration.atmosLayout.map { .render($0) } ?? .off,
             isLive: isLiveSession,
             audioOnly: audioOnly,
             dvrWindowSeconds: isLiveSession && !isRemotePlaylist ? 1800 : nil,
@@ -1230,7 +1287,8 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
             audioShaping: AudioShaping(
                 compressor: sourceConfiguration.nightMode ? .night : nil,
                 loudnessTargetLUFS: audioOnly ? nil : sourceConfiguration.loudnessTargetLUFS,
-                binaural: sourceConfiguration.binaural && outputIsHeadphones)
+                binaural: sourceConfiguration.binaural && outputIsHeadphones),
+            normalizationGainDB: audioOnly ? replayGainDb : nil
         )
 
         // Nothing else bounds the open. A load wedged on the network keeps
@@ -1371,11 +1429,23 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
     }
 
     func pause() {
+        pendingPlayGeneration = nil
         Self.sharedEngine()?.pause()
     }
 
     func resume() {
-        Self.sharedEngine()?.play()
+        guard let engine = Self.sharedEngine() else { return }
+        guard foregroundRestore != nil || needsForegroundRestore(engine) else {
+            engine.play()
+            return
+        }
+        let generation = loadGeneration
+        pendingPlayGeneration = generation
+        afterForegroundRestore { [weak self] engine in
+            guard let self, self.pendingPlayGeneration == generation else { return }
+            self.pendingPlayGeneration = nil
+            engine.play()
+        }
     }
 
     /// Stops playback but keeps the panel's display mode: queue advance and
@@ -1443,7 +1513,10 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
     }
 
     func seek(to seconds: TimeInterval) {
-        Task { await Self.sharedEngine()?.seek(to: clampedToRecorded(seconds)) }
+        afterForegroundRestore { [weak self] engine in
+            guard let self else { return }
+            await engine.seek(to: self.clampedToRecorded(seconds))
+        }
     }
 
     /// A recording still being written only reaches so far, and AVPlayer
@@ -1592,7 +1665,7 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
     // MARK: - Volume / ReplayGain
 
     private var userVolume: Float = 1
-    private var replayGainScalar: Float = 1
+    private var replayGainDb: Double?
 
     /// 0.0 to 1.0. On iOS the Dart side pins this to 1.0 and drives the
     /// system volume instead. It still participates so ReplayGain composes.
@@ -1601,20 +1674,18 @@ final class AetherPlayerWrapper: NSObject, ObservableObject {
         applyVolume()
     }
 
-    /// ReplayGain from the server (`normalizationGainDb`). Negative gains map
-    /// exactly and positive gains clamp at unity, since there is no pre-amp
-    /// headroom on the AVPlayer path. Pass nil to reset.
+    /// ReplayGain from the server (`normalizationGainDb`) for the next play. An
+    /// audio-only load hands it to the engine, which can also lift a quiet
+    /// track. Video has no such stage, so there it only cuts, through the volume.
     func setReplayGainDb(_ db: Double?) {
-        if let db {
-            replayGainScalar = Float(min(1.0, pow(10.0, db / 20.0)))
-        } else {
-            replayGainScalar = 1
-        }
-        applyVolume()
+        replayGainDb = db
     }
 
     private func applyVolume() {
-        Self.sharedEngine()?.volume = userVolume * replayGainScalar
+        let cut: Float = isAudioOnlySession
+            ? 1
+            : replayGainDb.map { Float(min(1.0, pow(10.0, $0 / 20.0))) } ?? 1
+        Self.sharedEngine()?.volume = userVolume * cut
     }
 
     // MARK: - Tracks

@@ -128,6 +128,22 @@ class AppLocalizationsCa extends AppLocalizations {
   String get timesUpMessage => 'Aquest compte no està disponible ara mateix.';
 
   @override
+  String timesUpMessageNamed(String name) {
+    return '$name\'s account isn\'t available right now.';
+  }
+
+  @override
+  String timesUpBackIn(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Back in $minutes minutes',
+      one: 'Back in 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String timesUpResumesToday(String time) {
     return 'El podràs tornar a fer servir avui a les $time.';
   }
@@ -197,6 +213,24 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get accountActive => 'Actiu';
+
+  @override
+  String get profilePictureChange => 'Canvia la imatge';
+
+  @override
+  String get profilePictureRemove => 'Elimina la imatge';
+
+  @override
+  String get profilePictureEditHint => 'Canvia la imatge de perfil';
+
+  @override
+  String profilePictureUnsupported(String server) {
+    return 'Aquesta imatge no es pot fer servir com a imatge de perfil a $server';
+  }
+
+  @override
+  String get profilePictureFailed =>
+      'No s\'ha pogut actualitzar la imatge de perfil';
 
   @override
   String get addUser => 'Afegeix usuari';
@@ -1660,6 +1694,15 @@ class AppLocalizationsCa extends AppLocalizations {
   String get goToSeries => 'Ves a la sèrie';
 
   @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
+  String get goToAlbumOrArtist => 'Go to Album or Artist';
+
+  @override
   String get editMetadata => 'Edita les metadades';
 
   @override
@@ -2817,11 +2860,11 @@ class AppLocalizationsCa extends AppLocalizations {
   String get watchChannelLive => 'Mira el canal en directe';
 
   @override
-  String get liveTvWatchFromStart => 'Watch from the start';
+  String get liveTvWatchFromStart => 'Mira-ho des del principi';
 
   @override
   String get liveTvRecordingFromStartPrompt =>
-      'This program is being recorded, so you can watch it from the beginning.';
+      'S\'està enregistrant aquest programa, així que el pots veure des del principi.';
 
   @override
   String get close => 'Tanca';
@@ -4131,8 +4174,8 @@ class AppLocalizationsCa extends AppLocalizations {
       'Prefereix la pista d\'àudio predeterminada';
 
   @override
-  String get preferDefaultAudioTrackDescription =>
-      'Prefereix la pista d\'àudio original en comptes del doblatge localitzat.';
+  String get preferFileDefaultAudioTrackDescription =>
+      'Tria la pista que el fitxer marca com a predeterminada abans de fer coincidir els idiomes.';
 
   @override
   String get preferAudioDescription =>
@@ -4323,7 +4366,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get settingsAudioPassthroughSystemNote =>
-      'Your Apple device decides on its own which audio reaches your receiver untouched. DTS and TrueHD are always decoded on the device first.';
+      'El teu dispositiu Apple decideix pel seu compte quin àudio arriba intacte al teu receptor. DTS i TrueHD sempre es descodifiquen primer al dispositiu.';
 
   @override
   String get settingsAudioPassthroughOutput => 'Sortida del passthrough';
@@ -5277,6 +5320,35 @@ class AppLocalizationsCa extends AppLocalizations {
   String get mediaBarSourceRandom => 'Aleatori';
 
   @override
+  String get mediaBarSortOrder => 'Ordre';
+
+  @override
+  String get mediaBarSortOrderDescription =>
+      'Ordre en què es mostren les diapositives seleccionades de la barra multimèdia';
+
+  @override
+  String get mediaBarSortDefault => 'Per defecte de la font';
+
+  @override
+  String get mediaBarSortRandom => 'Aleatori';
+
+  @override
+  String get mediaBarSortDateAddedNewest =>
+      'Data d\'addició (més recents primer)';
+
+  @override
+  String get mediaBarSortDateAddedOldest =>
+      'Data d\'addició (més antigues primer)';
+
+  @override
+  String get mediaBarSortReleaseDateNewest =>
+      'Data de llançament (més recents primer)';
+
+  @override
+  String get mediaBarSortReleaseDateOldest =>
+      'Data de llançament (més antigues primer)';
+
+  @override
   String get mediaBarNewReleaseBanner => 'Bàner de novetat';
 
   @override
@@ -5324,6 +5396,13 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String get mediaBarNewMovieDetailDescription =>
       'Mostra l\'eslogan de la pel·lícula sota «Nova pel·lícula». Si no en té, l\'etiqueta es mostra sola.';
+
+  @override
+  String get mediaBarFollowedFirst => 'Primer les sèries seguides';
+
+  @override
+  String get mediaBarFollowedFirstDescription =>
+      'Les sèries que has començat o que has marcat com a preferides apareixen primer.';
 
   @override
   String get moviesAndTvShows => 'Pel·lícules i Sèries';
@@ -13447,6 +13526,13 @@ class AppLocalizationsCa extends AppLocalizations {
       'Reprodueix l\'àudio 5.1 i 7.1 com a estèreo 3D, de manera que el so envoltant t\'arriba de tot arreu. Només s\'utilitza mentre hi ha auriculars connectats.';
 
   @override
+  String get atmosSpeakerLayout => 'Atmos speaker layout';
+
+  @override
+  String get atmosSpeakerLayoutDescription =>
+      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+
+  @override
   String get loudnessTarget => 'Sonoritat objectiu';
 
   @override
@@ -13460,14 +13546,14 @@ class AppLocalizationsCa extends AppLocalizations {
   String get loudnessTargetLoud => 'Fort (-16 LUFS)';
 
   @override
-  String get bufferAhead => 'Buffer Ahead';
+  String get bufferAhead => 'Búfer anticipat';
 
   @override
   String get bufferAheadDescription =>
-      'How far ahead a video loads while it plays. More helps on a weak connection but uses more storage. Live TV and transcoded videos aren\'t affected.';
+      'Fins on es carrega per endavant un vídeo mentre es reprodueix. Un valor més alt ajuda amb una connexió feble, però fa servir més emmagatzematge. No afecta la TV en directe ni els vídeos transcodificats.';
 
   @override
-  String get bufferAheadWholeVideo => 'Whole video';
+  String get bufferAheadWholeVideo => 'Vídeo sencer';
 
   @override
   String get cadenceTipTitle => 'Activa Match Frame Rate';
@@ -16368,6 +16454,12 @@ class AppLocalizationsCa extends AppLocalizations {
       'Quin aspecte ha de tenir la barra inferior?';
 
   @override
+  String get setupTopNavbarStyleQuestion => 'How should the top bar look?';
+
+  @override
+  String get setupSidebarStyleQuestion => 'How should the sidebar look?';
+
+  @override
   String get setupNavbarStyleDockHint =>
       'Una càpsula flotant amb etiquetes sota cada pestanya.';
 
@@ -16387,9 +16479,6 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get setupTourBulletRequests => 'Sol·licituds de Seerr';
-
-  @override
-  String get setupTourBulletSyncPlay => 'Grups de visualització de SyncPlay';
 
   @override
   String get setupTourBulletThemes => 'Temes personalitzats';
@@ -16874,14 +16963,6 @@ class AppLocalizationsCa extends AppLocalizations {
       'Ajusta la velocitat de l\'animació en ampliar les targetes modernes enfocades';
 
   @override
-  String get delayCardExpansionOnRapidScroll =>
-      'Retarda l\'ampliació de les targetes en desplaçament ràpid';
-
-  @override
-  String get delayCardExpansionOnRapidScrollSubtitle =>
-      'Espera que el moviment de l\'enfocament s\'aturi abans d\'ampliar les targetes modernes';
-
-  @override
   String get animationSpeedExtraSlow => 'Molt lenta';
 
   @override
@@ -17291,6 +17372,16 @@ class AppLocalizationsCa extends AppLocalizations {
   String get detailsScreenBackdrop => 'Teló de fons de la pantalla de detalls';
 
   @override
+  String get shuffleBackdrops => 'Telons de fons en ordre aleatori';
+
+  @override
+  String get shuffleBackdropsDescription =>
+      'Mostra els telons de fons en l\'ordre del servidor o en ordre aleatori';
+
+  @override
+  String get backdropDuration => 'Durada del teló de fons';
+
+  @override
   String get detailsBackdropSize => 'Mida del teló de fons';
 
   @override
@@ -17596,7 +17687,7 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUiDescription =>
-      'El reproductor natiu d\'estil Apple no té enviament a altres dispositius, retard d\'àudio ni botó de PiP, i el bloqueig de la rotació només hi és a TV en directe';
+      'El reproductor natiu d\'estil Apple no té enviament a altres dispositius ni botó de PiP, i el bloqueig de la rotació només hi és a TV en directe';
 
   @override
   String get settingsApplePlayerUiStandard => 'Estàndard';
@@ -19207,34 +19298,36 @@ class AppLocalizationsCa extends AppLocalizations {
   String get siloSectionTrendingThisWeek => 'Tendències d\'aquesta setmana';
 
   @override
-  String get recordingsScopeMine => 'Mine';
+  String get recordingsScopeMine => 'Els meus';
 
   @override
-  String get recordingsScopeEveryone => 'Everyone';
+  String get recordingsScopeEveryone => 'Tothom';
 
   @override
-  String get myRecordings => 'My Recordings';
+  String get myRecordings => 'Els meus enregistraments';
 
   @override
-  String get myRecordingsEmpty => 'Recordings you schedule will show up here.';
+  String get myRecordingsEmpty =>
+      'Els enregistraments que programis es mostraran aquí.';
 
   @override
-  String get addToMyRecordings => 'Add to My Recordings';
+  String get addToMyRecordings => 'Afegeix als meus enregistraments';
 
   @override
-  String get addedToMyRecordings => 'Added to My Recordings';
+  String get addedToMyRecordings => 'S\'ha afegit als meus enregistraments';
 
   @override
-  String get addSeriesToMyRecordings => 'Add Series to My Recordings';
+  String get addSeriesToMyRecordings =>
+      'Afegeix la sèrie als meus enregistraments';
 
   @override
   String ownerRecordingOne(String name) {
-    return '$name is recording this';
+    return '$name ho està enregistrant';
   }
 
   @override
   String ownerRecordingTwo(String first, String second) {
-    return '$first and $second are recording this';
+    return '$first i $second ho estan enregistrant';
   }
 
   @override
@@ -19242,19 +19335,19 @@ class AppLocalizationsCa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other users are recording this',
+      other: '$count altres usuaris ho estan enregistrant',
     );
     return '$_temp0';
   }
 
   @override
   String ownerWaitingOne(String name) {
-    return '$name is also waiting for this';
+    return '$name també ho està esperant';
   }
 
   @override
   String ownerWaitingTwo(String first, String second) {
-    return '$first and $second are also waiting for this';
+    return '$first i $second també ho estan esperant';
   }
 
   @override
@@ -19262,19 +19355,19 @@ class AppLocalizationsCa extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count other users are also waiting for this',
+      other: '$count altres usuaris també ho estan esperant',
     );
     return '$_temp0';
   }
 
   @override
   String sharedCancelOne(String name) {
-    return '$name also has this in My Recordings. Cancelling stops it for everyone.';
+    return '$name també té això a «Els meus enregistraments». Si ho cancel·les, s\'aturarà per a tothom.';
   }
 
   @override
   String sharedCancelTwo(String first, String second) {
-    return '$first and $second also have this in My Recordings. Cancelling stops it for everyone.';
+    return '$first i $second també tenen això a «Els meus enregistraments». Si ho cancel·les, s\'aturarà per a tothom.';
   }
 
   @override
@@ -19283,19 +19376,19 @@ class AppLocalizationsCa extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count other users also have this in My Recordings. Cancelling stops it for everyone.',
+          '$count usuaris més també tenen això a «Els meus enregistraments». Si ho cancel·les, s\'aturarà per a tothom.',
     );
     return '$_temp0';
   }
 
   @override
   String sharedDeleteOne(String name) {
-    return '$name also has this in My Recordings. Deleting removes it for everyone.';
+    return '$name també té això a «Els meus enregistraments». Si ho suprimeixes, s\'eliminarà per a tothom.';
   }
 
   @override
   String sharedDeleteTwo(String first, String second) {
-    return '$first and $second also have this in My Recordings. Deleting removes it for everyone.';
+    return '$first i $second també tenen això a «Els meus enregistraments». Si ho suprimeixes, s\'eliminarà per a tothom.';
   }
 
   @override
@@ -19304,7 +19397,7 @@ class AppLocalizationsCa extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          '$count other users also have this in My Recordings. Deleting removes it for everyone.',
+          '$count usuaris més també tenen això a «Els meus enregistraments». Si ho suprimeixes, s\'eliminarà per a tothom.',
     );
     return '$_temp0';
   }
@@ -19313,18 +19406,41 @@ class AppLocalizationsCa extends AppLocalizations {
   String get sharedKeep => 'Mantenir';
 
   @override
-  String get sharedCancelForEveryone => 'Cancel for Everyone';
+  String get sharedCancelForEveryone => 'Cancel·la per a tothom';
 
   @override
-  String get sharedDeleteForEveryone => 'Delete for Everyone';
+  String get sharedDeleteForEveryone => 'Suprimeix per a tothom';
 
   @override
   String get sharedSeriesChange =>
-      'Other users also record this series. Changes apply to everyone.';
+      'Altres usuaris també enregistren aquesta sèrie. Els canvis s\'aplicaran a tothom.';
 
   @override
-  String get sharedKeepAsIs => 'Keep As Is';
+  String get sharedKeepAsIs => 'Deixa-ho tal com està';
 
   @override
-  String get sharedChangeForEveryone => 'Change for Everyone';
+  String get sharedChangeForEveryone => 'Canvia per a tothom';
+
+  @override
+  String get showOriginalTitle => 'Mostra el títol original';
+
+  @override
+  String get showOriginalTitleDetailsDescription =>
+      'Mostra el títol original a les pàgines de detalls quan és diferent del títol localitzat';
+
+  @override
+  String get showOriginalTitleLibraryDescription =>
+      'Mostra el títol original als elements de la biblioteca quan és diferent del títol localitzat';
+
+  @override
+  String get originalTitleModeOff => 'Desactivat';
+
+  @override
+  String get originalTitleModeReplace => 'Mostra el títol original';
+
+  @override
+  String get originalTitleModeSubtitle => 'Mostra com a subtítol';
+
+  @override
+  String get originalTitleModeParentheses => 'Mostra entre parèntesis';
 }

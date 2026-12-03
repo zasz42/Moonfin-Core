@@ -129,6 +129,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce compte n\'est pas disponible pour le moment.';
 
   @override
+  String timesUpMessageNamed(String name) {
+    return '$name\'s account isn\'t available right now.';
+  }
+
+  @override
+  String timesUpBackIn(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Back in $minutes minutes',
+      one: 'Back in 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String timesUpResumesToday(String time) {
     return 'Vous pourrez l\'utiliser à nouveau aujourd\'hui à $time.';
   }
@@ -198,6 +214,23 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get accountActive => 'Actif';
+
+  @override
+  String get profilePictureChange => 'Change picture';
+
+  @override
+  String get profilePictureRemove => 'Remove picture';
+
+  @override
+  String get profilePictureEditHint => 'Change profile picture';
+
+  @override
+  String profilePictureUnsupported(String server) {
+    return 'This image can\'t be used as a profile picture on $server';
+  }
+
+  @override
+  String get profilePictureFailed => 'Couldn\'t update the profile picture';
 
   @override
   String get addUser => 'Ajouter un utilisateur';
@@ -1658,6 +1691,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get goToSeries => 'Aller à la série';
+
+  @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
+  String get goToAlbumOrArtist => 'Go to Album or Artist';
 
   @override
   String get editMetadata => 'Modifier les métadonnées';
@@ -4131,8 +4173,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get preferDefaultAudioTrack => 'Préférer la piste audio par défaut';
 
   @override
-  String get preferDefaultAudioTrackDescription =>
-      'Préférer la piste audio originale au doublage.';
+  String get preferFileDefaultAudioTrackDescription =>
+      'Pick the track the file marks as default before matching languages.';
 
   @override
   String get preferAudioDescription =>
@@ -5278,6 +5320,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mediaBarSourceRandom => 'Aléatoire';
 
   @override
+  String get mediaBarSortOrder => 'Ordre de tri';
+
+  @override
+  String get mediaBarSortOrderDescription =>
+      'Order in which selected media bar slides are displayed';
+
+  @override
+  String get mediaBarSortDefault => 'Source Default';
+
+  @override
+  String get mediaBarSortRandom => 'Aléatoire';
+
+  @override
+  String get mediaBarSortDateAddedNewest =>
+      'Date d\'ajout (les plus récents d\'abord)';
+
+  @override
+  String get mediaBarSortDateAddedOldest =>
+      'Date d\'ajout (les plus anciens d\'abord)';
+
+  @override
+  String get mediaBarSortReleaseDateNewest => 'Release Date (Newest First)';
+
+  @override
+  String get mediaBarSortReleaseDateOldest => 'Release Date (Oldest First)';
+
+  @override
   String get mediaBarNewReleaseBanner => 'Bannière de nouveauté';
 
   @override
@@ -5325,6 +5394,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get mediaBarNewMovieDetailDescription =>
       'Under New Movie, show the movie\'s tagline. With none, the label stays on its own.';
+
+  @override
+  String get mediaBarFollowedFirst => 'Followed Series First';
+
+  @override
+  String get mediaBarFollowedFirstDescription =>
+      'Series you\'ve started or marked as favorite come first.';
 
   @override
   String get moviesAndTvShows => 'Films et séries TV';
@@ -13404,6 +13480,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Plays 5.1 and 7.1 audio as 3D stereo, so surround sound comes from around you. Only used while headphones are connected.';
 
   @override
+  String get atmosSpeakerLayout => 'Atmos speaker layout';
+
+  @override
+  String get atmosSpeakerLayoutDescription =>
+      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+
+  @override
   String get loudnessTarget => 'Loudness target';
 
   @override
@@ -16318,6 +16401,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Quelle apparence pour la barre du bas ?';
 
   @override
+  String get setupTopNavbarStyleQuestion => 'How should the top bar look?';
+
+  @override
+  String get setupSidebarStyleQuestion => 'How should the sidebar look?';
+
+  @override
   String get setupNavbarStyleDockHint =>
       'Une pastille flottante avec des libellés sous chaque onglet.';
 
@@ -16338,9 +16427,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get setupTourBulletRequests => 'Demandes Seerr';
-
-  @override
-  String get setupTourBulletSyncPlay => 'Sessions de visionnage SyncPlay';
 
   @override
   String get setupTourBulletThemes => 'Thèmes personnalisés';
@@ -16826,14 +16912,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ajuste la vitesse d\'agrandissement des visuels modernes sélectionnés';
 
   @override
-  String get delayCardExpansionOnRapidScroll =>
-      'Retarder l\'agrandissement lors d\'un défilement rapide';
-
-  @override
-  String get delayCardExpansionOnRapidScrollSubtitle =>
-      'Attend une pause dans le déplacement avant d\'agrandir les visuels modernes';
-
-  @override
   String get animationSpeedExtraSlow => 'Très lente';
 
   @override
@@ -17239,6 +17317,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get detailsScreenBackdrop => 'Arrière-plan de l\'écran de détails';
+
+  @override
+  String get shuffleBackdrops => 'Shuffle Backdrops';
+
+  @override
+  String get shuffleBackdropsDescription =>
+      'Display backdrops in server or randomized order';
+
+  @override
+  String get backdropDuration => 'Backdrop Duration';
 
   @override
   String get detailsBackdropSize => 'Taille de l\'arrière-plan';
@@ -19263,4 +19351,27 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sharedChangeForEveryone => 'Change for Everyone';
+
+  @override
+  String get showOriginalTitle => 'Show Original Title';
+
+  @override
+  String get showOriginalTitleDetailsDescription =>
+      'Display the original title on detail pages when it differs from the localized title';
+
+  @override
+  String get showOriginalTitleLibraryDescription =>
+      'Display the original title on library items when it differs from the localized title';
+
+  @override
+  String get originalTitleModeOff => 'Désactivé';
+
+  @override
+  String get originalTitleModeReplace => 'Show Original Title';
+
+  @override
+  String get originalTitleModeSubtitle => 'Show as Sub-Title';
+
+  @override
+  String get originalTitleModeParentheses => 'Show in Parentheses';
 }

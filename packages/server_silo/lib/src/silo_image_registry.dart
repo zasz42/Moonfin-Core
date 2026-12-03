@@ -55,6 +55,21 @@ String siloImageTag(String url) {
       .substring(0, 16);
 }
 
+/// Whether signed Silo [url] (`?exp=<unix seconds>&sig=…`) has expired, or
+/// will within [margin]. False for a URL that isn't signed.
+bool siloUrlExpired(
+  String url, {
+  Duration margin = const Duration(minutes: 1),
+  DateTime? now,
+}) {
+  final exp = int.tryParse(Uri.tryParse(url)?.queryParameters['exp'] ?? '');
+  if (exp == null) return false;
+  // Seconds; beyond what a DateTime can hold is far in the future.
+  if (exp > 8640000000000) return false;
+  final expires = DateTime.fromMillisecondsSinceEpoch(exp * 1000);
+  return !expires.isAfter((now ?? DateTime.now()).add(margin));
+}
+
 /// Turns a URL from a Silo answer (artwork, a theme song's stream, a
 /// playback plan's media) into one Moonfin can load.
 ///
@@ -115,20 +130,45 @@ class SiloImageRegistry {
 
   /// Records [url] as image [index] of [type] for [itemId], and returns its
   /// tag. Returns null, and records nothing, when [url] is null or blank.
+  ///
+  /// [version] is for a picture Silo replaces at the same path, like an
+  /// uploaded avatar. It goes into the tag, and into the URL as a `#v=`
+  /// fragment the server never sees, so caches keyed by either load the new
+  /// picture.
   String? register(
     String itemId,
     SiloImageType type,
     String? url, {
     int index = 0,
+    String? version,
   }) {
-    final resolved = resolveSiloUrl(url, _baseUrl());
+    var resolved = resolveSiloUrl(url, _baseUrl());
     if (resolved == null) return null;
     // Tagged as Silo sent it, before the base URL goes in front: the same
     // picture reached at a LAN and a public address keeps one tag.
-    final tag = siloImageTag(url!.trim());
+    var tag = siloImageTag(url!.trim());
+    if (version != null && version.isNotEmpty) {
+      tag = siloImageTag('$tag@$version');
+      // A URL Dart can't parse is kept as is. The picture still loads, just
+      // without the version.
+      resolved =
+          Uri.tryParse(resolved)?.replace(fragment: 'v=$version').toString() ??
+          resolved;
+    }
     _images[_key(itemId, type, index)] = _SiloImage(resolved, tag);
     _byTag[tag] = resolved;
     return tag;
+  }
+
+  /// For an image Silo no longer has, like a removed avatar.
+  void forget(String itemId, SiloImageType type, {int index = 0}) =>
+      _images.remove(_key(itemId, type, index));
+
+  /// Forgets that image and that [itemId] was ever seen, so the image API
+  /// hands out a placeholder for it again until it is read anew.
+  void forgetSeen(String itemId, SiloImageType type, {int index = 0}) {
+    forget(itemId, type, index: index);
+    _known.remove(itemId);
   }
 
   /// The loadable URL of image [index] of [type] for [itemId], or null when

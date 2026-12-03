@@ -20,6 +20,7 @@ import '../../../widgets/seerr/seerr_item_status.dart';
 import '../detail_layout_metrics.dart';
 import '../detail_page.dart';
 import '../item_detail_screen.dart';
+import '../../../../util/original_title.dart';
 
 /// The poster-led detail screen. On a TV or desktop the poster stands on the
 /// left with play and the other buttons under it, and the title, ratings,
@@ -408,13 +409,16 @@ class _StageDetailContentState extends State<StageDetailContent>
   }
 
   Widget _buildActions(bool landscape, double columnWidth) {
-    // Play, three circles and the ellipsis are what fit under the poster, so
-    // that's the most this style shows whatever the button limit says.
+    // On a desktop or TV the row beside the poster fits as many circles as
+    // the column holds at the current scale, up to the button limit. Phones
+    // and narrow windows are capped at five.
     final kidsMode = widget.prefs.get(UserPreferences.kidsModeEnabled);
     final prefLimit = widget.prefs.get(UserPreferences.detailButtonsMaxVisible);
-    final maxVisible = kidsMode
+    final limit = prefLimit > 0 ? prefLimit + 1 : null;
+    final measured = landscape && !detailIsCompact(context);
+    final int? maxVisible = kidsMode
         ? 4
-        : (prefLimit > 0 ? math.min(prefLimit + 1, 5) : 5);
+        : (measured ? limit : math.min(limit ?? 5, 5));
 
     // Down from the buttons skips the column beside them on a TV, since that
     // column is reached by going right.
@@ -578,7 +582,14 @@ class _StageDetailContentState extends State<StageDetailContent>
     );
 
     final showName = partOfShow ? (item.seriesName ?? item.name) : item.name;
-    final Widget mark = logoTag != null && logoId != null && logoId.isNotEmpty
+    final hasLogo = logoTag != null && logoId != null && logoId.isNotEmpty;
+    final origSubtitle = detailOriginalTitleLine(
+      widget.prefs,
+      item,
+      title: showName,
+      hasLogo: hasLogo,
+    );
+    final Widget mark = hasLogo
         ? LogoView(
             imageUrl: _vm.imageApi.getLogoImageUrl(
               logoId,
@@ -589,13 +600,27 @@ class _StageDetailContentState extends State<StageDetailContent>
             maxHeight: landscape ? math.min(110.0, size.height * 0.16) : 90,
           )
         : Text(
-            showName,
+            detailHeading(widget.prefs, item, title: showName),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: titleStyle,
           );
 
-    if (!partOfShow) return mark;
+    if (!partOfShow) {
+      if (origSubtitle == null) return mark;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          mark,
+          const SizedBox(height: 4),
+          OriginalTitleSubtitle(
+            text: origSubtitle,
+            fontSize: landscape ? 16 : 14,
+          ),
+        ],
+      );
+    }
 
     final number = item.type == 'Episode' ? episodeNumber(item) : null;
     return Column(

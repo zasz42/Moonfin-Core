@@ -32,9 +32,11 @@ import 'package:server_silo/server_silo.dart'
 
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/carplay_service.dart';
+import '../../data/services/connectivity_service.dart';
 import '../../data/services/cast/cast_service.dart';
 import '../../data/services/crash_report_service.dart';
 import '../../data/services/download_notification_service.dart';
+import '../../data/services/ios_widget_service.dart';
 import '../../data/services/topshelf_service.dart';
 import '../../data/services/tv_channels_service.dart';
 import '../../data/services/watch_next_service.dart';
@@ -115,6 +117,12 @@ class SessionRepository {
 
   static const double _volumeStep = 10;
   static const Duration _initialLoginSyncWait = Duration(seconds: 3);
+
+  /// How long the token check waits for the server to answer a ping before
+  /// startup goes on to the offline experience. A link that reports up but
+  /// routes nowhere would otherwise hold startup for the client's full connect
+  /// timeout.
+  static const Duration _tokenCheckPingWait = Duration(seconds: 2);
 
   final AuthenticationStore _authStore;
   final AuthenticationPreferences _authPrefs;
@@ -261,13 +269,19 @@ class SessionRepository {
     String? password,
     bool validateToken = false,
   }) => _whileChangingAccount(
-    () => _switchCurrentSession(
-      serverId: serverId,
-      userId: userId,
-      username: username,
-      password: password,
-      validateToken: validateToken,
-    ),
+    () async {
+      final switched = await _switchCurrentSession(
+        serverId: serverId,
+        userId: userId,
+        username: username,
+        password: password,
+        validateToken: validateToken,
+      );
+      // Widgets kept for this account would outlive a failed sign-in.
+      if (!switched && PlatformDetection.isIOS) await IosWidgetService.clear();
+      return switched;
+    },
+    keepWidgetsOf: (serverId: serverId, userId: userId),
   );
 
   Future<bool> _switchCurrentSession({
@@ -359,7 +373,16 @@ class SessionRepository {
     // authenticated requests in parallel. One rejected probe here keeps a dead
     // token to a single 401 instead of a burst that trips fail2ban jails.
     ServerUser? validatedUser;
-    if (validateToken) {
+    // The token check itself can be several requests on a slow server, so it
+    // keeps the client's timeouts and only a server that doesn't answer a
+    // ping in time skips it.
+    final serverSilent = validateToken && !await _pingsInTime(client);
+    if (serverSilent) {
+      // The same verdict the startup probe would reach, taken now so the
+      // requests the session fires next go to the downloads catalog instead
+      // of each waiting out the connect timeout. The retry keeps asking.
+      _reportServerUnanswered();
+    } else if (validateToken) {
       try {
         validatedUser = await client.usersApi.getCurrentUser();
       } on DioException catch (e) {
@@ -423,6 +446,7 @@ class SessionRepository {
     // A server that said last time it has no plugin has nothing to sync yet,
     // and on a far away server the wait would run its full length.
     final shouldPrioritizeInitialSync =
+        !serverSilent &&
         !_pluginSyncService.isSyncInitializedForServer(
           client,
           serverId: serverId,
@@ -553,20 +577,37 @@ class SessionRepository {
       final canManageLiveTv =
           serverUser.policy?.enableLiveTvManagement ?? false;
 
+      // The avatar URLs carry this tag, so syncing it shows a picture changed
+      // on another device. The client is shared by the server's users, so a
+      // reply for someone else keeps the stored tag.
+      final imageTag =
+          client.serverType == ServerType.plex || serverUser.id != user.id
+          ? user.imageTag
+          : serverUser.primaryImageTag;
+      final imageTagChanged = (imageTag ?? '') != (user.imageTag ?? '');
+
       if (isAdmin != user.isAdministrator ||
           canDownload != user.canDownload ||
           canManageSubtitles != user.canManageSubtitles ||
           canManageCollections != user.canManageCollections ||
-          canManageLiveTv != user.canManageLiveTv) {
-        final updatedUser = user.copyWith(
+          canManageLiveTv != user.canManageLiveTv ||
+          imageTagChanged) {
+        // The stored copy can be newer than [user].
+        final stored = _authStore.getUser(serverId, user.id) ?? user;
+        final updatedUser = stored.copyWith(
           isAdministrator: isAdmin,
           canDownload: canDownload,
           canManageSubtitles: canManageSubtitles,
           canManageCollections: canManageCollections,
           canManageLiveTv: canManageLiveTv,
+          imageTag: imageTag,
+          clearImageTag: imageTag == null || imageTag.isEmpty,
         );
         await _authStore.putUser(updatedUser);
-        _userRepository.setCurrentUser(updatedUser);
+        // Another user may have signed in during the save.
+        if (_activeServerId == serverId && _activeUserId == user.id) {
+          _userRepository.setCurrentUser(updatedUser);
+        }
       }
 
       // init language prefs if not already set
@@ -711,7 +752,10 @@ class SessionRepository {
       // offers remote control (Stop included) while the socket is open. A
       // phone keeps a paused video loaded in the background indefinitely, so
       // it still drops the socket to save battery.
+      // An external player isn't playing through the manager, and Jellyfin
+      // closes the live channel it's playing if the socket goes.
       if (manager.state.isPlaying ||
+          manager.playbackDeferredToExternalPlayer ||
           (!PlatformDetection.isMobile && manager.currentResolution != null)) {
         return true;
       }
@@ -813,6 +857,24 @@ class SessionRepository {
   int get activeSiloSiblingCount {
     final serverId = _activeServerId;
     return serverId == null ? 0 : _siloSiblings(serverId, _activeUserId).length;
+  }
+
+  Future<bool> _pingsInTime(MediaServerClient client) async {
+    try {
+      return await client.systemApi.ping().timeout(
+        _tokenCheckPingWait,
+        onTimeout: () => false,
+      );
+    } catch (_) {
+      // Ping shouldn't throw, but a client that does still means no answer.
+      return false;
+    }
+  }
+
+  void _reportServerUnanswered() {
+    final getIt = GetIt.instance;
+    if (!getIt.isRegistered<ConnectivityService>()) return;
+    getIt<ConnectivityService>().reportServerUnanswered();
   }
 
   /// Leaving a Silo profile whose PIN is asked for every time locks it
@@ -1115,10 +1177,16 @@ class SessionRepository {
     } catch (_) {}
   }
 
-  Future<T> _whileChangingAccount<T>(Future<T> Function() change) async {
+  Future<T> _whileChangingAccount<T>(
+    Future<T> Function() change, {
+    ({String serverId, String userId})? keepWidgetsOf,
+  }) async {
     _accountSelectionGeneration++;
     _accountChangesInProgress++;
     try {
+      if (PlatformDetection.isIOS) {
+        await IosWidgetService.clear(keep: keepWidgetsOf);
+      }
       return await change();
     } finally {
       _accountChangesInProgress--;
@@ -1360,7 +1428,7 @@ class SessionRepository {
 
   Future<void> _navigateRemote(String command, GamepadNavKey key) async {
     final backend = GetIt.instance<PlaybackManager>().backend;
-    if (backend is NativeApplePlayerBackend && backend.isPlayerPresented) {
+    if (backend is NativeApplePlayerBackend && backend.isPlayerOnScreen) {
       // Native playback owns its input, including any menu above the player.
       await backend.sendRemoteNavigation(command);
       return;

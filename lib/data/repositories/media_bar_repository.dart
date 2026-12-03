@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart';
@@ -11,7 +12,10 @@ import 'package:server_core/server_core.dart';
 import '../../preference/home_section_config.dart';
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
+import '../../util/artwork_request_size.dart';
+import '../../util/device_performance.dart';
 import '../../util/tmdb_thumb.dart';
+import '../models/calendar_entry.dart';
 import '../models/media_bar_slide_item.dart';
 import '../models/media_bar_state.dart';
 import '../services/custom_external_lists_service.dart';
@@ -28,10 +32,24 @@ class MediaBarRepository {
   final UserPreferences _prefs;
   final _random = math.Random();
 
-  static const _fields =
+  static const _baseFields =
       'Type,Genres,OfficialRating,CommunityRating,CriticRating,'
       'RunTimeTicks,ProductionYear,ImageTags,BackdropImageTags,'
-      'Overview,ProviderIds,PremiereDate,Taglines,ChildCount';
+      'Overview,ProviderIds,PremiereDate,DateCreated,DateLastMediaAdded,'
+      'Taglines,ChildCount';
+
+  // A series reached through its episodes or seasons carries their newest
+  // dates under these keys, so the sort order uses them over its own.
+  static const _effectivePremiereDateKey = '_moonfinEffectivePremiereDate';
+  static const _effectiveDateCreatedKey = '_moonfinEffectiveDateCreated';
+
+  /// The server only says how much of a series was watched when asked for
+  /// its episode count, which costs a count per series, so only when needed.
+  String get _fields => _followedFirst
+      ? '$_baseFields,RecursiveItemCount'
+      : _baseFields;
+
+  bool get _followedFirst => _prefs.get(UserPreferences.mediaBarFollowedFirst);
 
   MediaBarRepository(this._client, this._prefs);
 
@@ -47,6 +65,9 @@ class MediaBarRepository {
     }
 
     final contentType = _prefs.get(UserPreferences.mediaBarContentType);
+    final sortOrder = UserPreferences.normalizeMediaBarSortOrder(
+      _prefs.get(UserPreferences.mediaBarSortOrder),
+    );
 
     final maxItems =
         int.tryParse(_prefs.get(UserPreferences.mediaBarItemCount)) ?? 10;
@@ -92,11 +113,14 @@ class MediaBarRepository {
     if (externalPool.isNotEmpty &&
         libraryIds.isEmpty &&
         collectionIds.isEmpty) {
-      final slides = await _mixInExternal(
-        const [],
-        externalPool,
-        maxItems,
-        excludedGenres,
+      final slides = _applySortOrderToSlides(
+        await _mixInExternal(
+          const [],
+          externalPool,
+          maxItems,
+          excludedGenres,
+        ),
+        sortOrder,
       );
       if (slides.isNotEmpty) return MediaBarReady(slides);
     }
@@ -266,14 +290,20 @@ class MediaBarRepository {
           ? _newMovies(selected)
           : const <String, MediaBarNewReleaseInfo>{};
 
-      final items = await _mixInExternal(
-        [
-          for (final item in selected)
-            _toSlideItem(item).withNewRelease(labels[item['Id']?.toString()]),
-        ],
-        externalPool,
-        maxItems,
-        excludedGenres,
+      final followed = _followedIds(selected);
+      final items = _applySortOrderToSlides(
+        await _mixInExternal(
+          [
+            for (final item in selected)
+              _toSlideItem(item).withNewRelease(labels[item['Id']?.toString()]),
+          ],
+          externalPool,
+          maxItems,
+          excludedGenres,
+          followed: followed,
+        ),
+        sortOrder,
+        followed: followed,
       );
       if (items.isEmpty) {
         return const MediaBarError('No items with backdrop images found');
@@ -291,7 +321,13 @@ class MediaBarRepository {
         excludedGenres,
       );
       if (selected.isNotEmpty) {
-        return MediaBarReady(selected.map(_toSlideItem).toList());
+        return MediaBarReady(
+          _applySortOrderToSlides(
+            selected.map(_toSlideItem).toList(),
+            sortOrder,
+            followed: _followedIds(selected),
+          ),
+        );
       }
       return MediaBarError(e);
     }
@@ -304,13 +340,101 @@ class MediaBarRepository {
   ) {
     final withBackdrops = source.where(_usableFor(excludedGenres)).toList();
     if (!_isDatedSource) withBackdrops.shuffle();
-    return withBackdrops.take(maxItems).toList();
+    return mediaBarOrder(
+      withBackdrops,
+      isFollowed: mediaBarIsFollowedSeries,
+      followedFirst: _followedFirst,
+      maxItems: maxItems,
+    );
   }
 
   /// Every source but Random keeps the server's newest first order.
   bool get _isDatedSource =>
       _prefs.get(UserPreferences.mediaBarSourceType) !=
       UserPreferences.mediaBarSourceRandom;
+
+  static Set<String> _followedIds(List<Map<String, dynamic>> items) => {
+    for (final item in items)
+      if (mediaBarIsFollowedSeries(item)) '${item['Id']}',
+  };
+
+  List<MediaBarSlideItem> _applySortOrderToSlides(
+    List<MediaBarSlideItem> slides,
+    String sortOrder, {
+    Set<String> followed = const {},
+  }) {
+    if (sortOrder == UserPreferences.mediaBarSortDefault || slides.length < 2) {
+      return slides;
+    }
+    final ordered = slides.toList();
+    if (sortOrder == UserPreferences.mediaBarSortRandom) {
+      ordered.shuffle(_random);
+    } else {
+      _sortByDate(ordered, sortOrder);
+    }
+    // The order applies within the followed series and within the rest, so
+    // Followed Series First still holds.
+    return mediaBarOrder(
+      ordered,
+      isFollowed: (slide) => followed.contains(slide.itemId),
+      followedFirst: _followedFirst,
+      maxItems: ordered.length,
+    );
+  }
+
+  static void _sortByDate(List<MediaBarSlideItem> slides, String sortOrder) {
+    final descending =
+        sortOrder == UserPreferences.mediaBarSortDateAddedDesc ||
+        sortOrder == UserPreferences.mediaBarSortReleaseDateDesc;
+    final byDateAdded =
+        sortOrder == UserPreferences.mediaBarSortDateAddedDesc ||
+        sortOrder == UserPreferences.mediaBarSortDateAddedAsc;
+
+    slides.sort((a, b) {
+      final primary = _compareNullableDates(
+        byDateAdded ? a.dateAdded : a.releaseDate,
+        byDateAdded ? b.dateAdded : b.releaseDate,
+        descending: descending,
+      );
+      if (primary != 0) return primary;
+      final secondary = _compareNullableDates(
+        byDateAdded ? a.releaseDate : a.dateAdded,
+        byDateAdded ? b.releaseDate : b.dateAdded,
+        descending: descending,
+      );
+      if (secondary != 0) return secondary;
+      return a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    });
+  }
+
+  static int _compareNullableDates(
+    DateTime? a,
+    DateTime? b, {
+    required bool descending,
+  }) {
+    if (a == null && b == null) return 0;
+    if (a == null) return 1;
+    if (b == null) return -1;
+    return descending ? b.compareTo(a) : a.compareTo(b);
+  }
+
+  static DateTime? _dateAddedOf(Map<String, dynamic> item) {
+    final effective = parseServerDate(item[_effectiveDateCreatedKey]);
+    final lastMediaAdded = parseServerDate(item['DateLastMediaAdded']);
+    if (effective == null || lastMediaAdded == null) {
+      return effective ??
+          lastMediaAdded ??
+          parseServerDate(item['DateCreated']);
+    }
+    return effective.isAfter(lastMediaAdded) ? effective : lastMediaAdded;
+  }
+
+  static DateTime? _releaseDateOf(Map<String, dynamic> item) {
+    final year = (item['ProductionYear'] as num?)?.toInt() ?? 0;
+    return parseServerDate(item[_effectivePremiereDateKey]) ??
+        parseServerDate(item['PremiereDate']) ??
+        (year > 0 ? DateTime.utc(year) : null);
+  }
 
   /// The check an item has to pass to go on the bar.
   bool Function(Map<String, dynamic>) _usableFor(Set<String> excludedGenres) {
@@ -515,15 +639,17 @@ class MediaBarRepository {
       // A collection lists its shows but not their seasons or episodes, so it
       // keeps its series.
       if (children.isEmpty) return released(const ['Series'], _poolSize);
-      var seriesIds = _seriesIdsOf(children);
+      var sourceChildren = children;
+      var seriesIds = _seriesIdsOf(sourceChildren);
       // One show can fill the whole first read, so a short answer is read
       // again at the home row's ceiling. A failed retry keeps the first one.
       if (seriesIds.length < limit && children.length >= firstLimit) {
         try {
-          seriesIds = _seriesIdsOf(await released([childType], 500));
+          sourceChildren = await released([childType], 500);
+          seriesIds = _seriesIdsOf(sourceChildren);
         } catch (_) {}
       }
-      return _fetchSeries(seriesIds);
+      return _fetchSeries(seriesIds, children: sourceChildren);
     }
 
     final batches = await Future.wait([
@@ -658,7 +784,7 @@ class MediaBarRepository {
     if (itemTypes != null && !itemTypes.contains('Series')) return const [];
     try {
       final episodes = await _recentEpisodes(parentId: parentId, limit: 300);
-      return await _fetchSeries(_seriesIdsOf(episodes));
+      return await _fetchSeries(_seriesIdsOf(episodes), children: episodes);
     } catch (error) {
       // A server that fails falls back to random titles, so the bar doesn't
       // vanish as if nothing aired.
@@ -686,9 +812,33 @@ class MediaBarRepository {
     return ids;
   }
 
+  /// The newest of [fields] among [children], by series.
+  static Map<String, DateTime> _latestChildDates(
+    List<Map<String, dynamic>> children,
+    List<String> fields,
+  ) {
+    final latest = <String, DateTime>{};
+    for (final child in children) {
+      final id = (child['Type'] == 'Series' ? child['Id'] : child['SeriesId'])
+          ?.toString();
+      if (id == null) continue;
+      for (final field in fields) {
+        final date = parseServerDate(child[field]);
+        final existing = latest[id];
+        if (date != null && (existing == null || date.isAfter(existing))) {
+          latest[id] = date;
+        }
+      }
+    }
+    return latest;
+  }
+
   /// The series in [ids] order, since a server can answer an id lookup in its
   /// own order and the bar keeps the newest first.
-  Future<List<Map<String, dynamic>>> _fetchSeries(List<String> ids) async {
+  Future<List<Map<String, dynamic>>> _fetchSeries(
+    List<String> ids, {
+    List<Map<String, dynamic>> children = const [],
+  }) async {
     if (ids.isEmpty) return const [];
     final response = await _client.itemsApi
         .getItems(
@@ -698,9 +848,20 @@ class MediaBarRepository {
           enableImageTypes: 'Backdrop,Logo,Banner',
         )
         .timeout(const Duration(seconds: 15));
-    final items = (response['Items'] as List? ?? [])
-        .cast<Map<String, dynamic>>()
-        .toList();
+    final aired = _latestChildDates(children, const ['PremiereDate']);
+    final added = _latestChildDates(children, const [
+      'DateLastMediaAdded',
+      'DateCreated',
+    ]);
+    final items = [
+      for (final item in (response['Items'] as List? ?? [])
+          .cast<Map<String, dynamic>>())
+        {
+          ...item,
+          _effectivePremiereDateKey: ?aired[item['Id']]?.toIso8601String(),
+          _effectiveDateCreatedKey: ?added[item['Id']]?.toIso8601String(),
+        },
+    ];
     final rank = {for (var i = 0; i < ids.length; i++) ids[i]: i};
     int rankOf(Map<String, dynamic> item) =>
         rank[item['Id']?.toString()] ?? ids.length;
@@ -714,7 +875,10 @@ class MediaBarRepository {
     List<String>? itemTypes,
   ) async {
     final series = {
-      for (final item in await _fetchSeries(_seriesIdsOf(items)))
+      for (final item in await _fetchSeries(
+        _seriesIdsOf(items),
+        children: items,
+      ))
         item['Id']: item,
     };
     final out = <Map<String, dynamic>>{};
@@ -804,6 +968,7 @@ class MediaBarRepository {
           sortOrder: 'Descending',
           minPremiereDate: DateTime.now().subtract(Duration(days: days)),
           limit: limit,
+          fields: 'DateCreated',
           enableTotalRecordCount: false,
         )
         .timeout(const Duration(seconds: 15));
@@ -974,19 +1139,24 @@ class MediaBarRepository {
     return pool..shuffle(_random);
   }
 
-  /// [library] with titles from [external] shuffled in, [maxItems] in all.
-  /// Only the outside titles that make the cut are looked up on TMDB.
+  /// [library] with titles from [external] shuffled in, [maxItems] in all,
+  /// the [followed] library series first. Only the outside titles that make
+  /// the cut are looked up on TMDB.
   Future<List<MediaBarSlideItem>> _mixInExternal(
     List<MediaBarSlideItem> library,
     List<ImdbExternalListItem> external,
     int maxItems,
-    Set<String> excludedGenres,
-  ) async {
+    Set<String> excludedGenres, {
+    Set<String> followed = const {},
+  }) async {
     if (external.isEmpty) return library;
-    final chosen = (<Object>[...library, ...external.take(maxItems)]
-          ..shuffle(_random))
-        .take(maxItems)
-        .toList();
+    final chosen = mediaBarOrder(
+      <Object>[...library, ...external.take(maxItems)]..shuffle(_random),
+      isFollowed: (pick) =>
+          pick is MediaBarSlideItem && followed.contains(pick.itemId),
+      followedFirst: _followedFirst,
+      maxItems: maxItems,
+    );
     final slides = <String, MediaBarSlideItem>{};
     await mapBounded(
       chosen.whereType<ImdbExternalListItem>().toList(),
@@ -1058,6 +1228,9 @@ class MediaBarRepository {
       remoteTrailers: [
         if (trailerUrl != null) {'Url': trailerUrl},
       ],
+      releaseDate: item.year != null && item.year! > 0
+          ? DateTime.utc(item.year!)
+          : null,
     );
   }
 
@@ -1110,6 +1283,21 @@ class MediaBarRepository {
     }
   }
 
+  // Only Aya gets a screen-wide backdrop. The other layouts preload about a
+  // dozen slides, which at this size would outgrow a TV's image cache.
+  int get _backdropWidth {
+    final mode = UserPreferences.normalizeMediaBarMode(
+      _prefs.get(UserPreferences.mediaBarMode),
+    );
+    if (mode != UserPreferences.mediaBarModeAya ||
+        _prefs.resolveDevicePerformanceTier() ==
+            DevicePerformanceTier.reduced) {
+      return 1280;
+    }
+    final view = WidgetsBinding.instance.platformDispatcher.implicitView;
+    return screenBackdropRequestWidth(view?.physicalSize.width ?? 0);
+  }
+
   MediaBarSlideItem _toSlideItem(Map<String, dynamic> data) {
     final itemId = data['Id']?.toString() ?? '';
     final serverId = data['ServerId']?.toString() ?? '';
@@ -1120,7 +1308,7 @@ class MediaBarRepository {
         ? _client.imageApi.getBackdropImageUrl(
             itemId,
             tag: backdropTags[0] as String,
-            maxWidth: 1280,
+            maxWidth: _backdropWidth,
           )
         : null;
 
@@ -1174,6 +1362,8 @@ class MediaBarRepository {
           const [],
       childCount: (data['ChildCount'] as num?)?.toInt(),
       isFavorite: (data['UserData'] as Map?)?['IsFavorite'] == true,
+      dateAdded: _dateAddedOf(data),
+      releaseDate: _releaseDateOf(data),
     );
   }
 }
@@ -1329,6 +1519,29 @@ MediaBarNewReleaseInfo? mediaBarNewMovieOf(
     tagline: tagline,
   );
 }
+
+/// [items] in the bar's order, [maxItems] at most: the followed series first
+/// when [followedFirst]. The rest keeps its order.
+@visibleForTesting
+List<T> mediaBarOrder<T>(
+  List<T> items, {
+  required bool Function(T) isFollowed,
+  required bool followedFirst,
+  required int maxItems,
+}) => (followedFirst
+        ? [
+            ...items.where(isFollowed),
+            ...items.where((item) => !isFollowed(item)),
+          ]
+        : items)
+    .take(maxItems)
+    .toList();
+
+/// A series the user has started or marked as a favorite, as the calendar's
+/// My shows reads it.
+@visibleForTesting
+bool mediaBarIsFollowedSeries(Map<String, dynamic> item) =>
+    item['Type'] == 'Series' && CalendarSeriesProgress.fromItem(item).followed;
 
 // A mixed library names no collection type, so the bar takes it for either
 // kind. Folders and recordings name none either, but a query on one of those

@@ -14,6 +14,7 @@ import '../../../auth/repositories/server_user_repository.dart';
 import '../../../auth/repositories/session_repository.dart';
 import '../../../auth/services/silo_household.dart';
 import '../../../auth/store/authentication_preferences.dart';
+import '../../../auth/store/authentication_store.dart';
 import '../../../data/services/media_server_client_factory.dart';
 import '../../../data/services/pin_guard.dart';
 import '../../../data/services/server_pin_service.dart';
@@ -68,12 +69,15 @@ class _ServerScreenState extends State<ServerScreen> {
           ? await _plexRepo.homeUsers(server)
           : await _userRepo.getPublicServerUsers(server);
 
+      final publicById = {for (final u in publicUsers) u.id: u};
       final merged = <String, _MergedUser>{};
       for (final u in stored) {
         merged[u.id] = _MergedUser(
           id: u.id,
           name: u.name,
-          imageTag: u.imageTag,
+          // The tag saved at sign-in goes stale, so the server's current one
+          // wins when it lists this user.
+          imageTag: (publicById[u.id] ?? u).imageTag,
           hasToken: true,
           hasPassword: true,
           siloHasPin: u.siloHasPin,
@@ -107,6 +111,15 @@ class _ServerScreenState extends State<ServerScreen> {
         _isLoading = false;
         _errorMessage = null;
       });
+      if (server.serverType == ServerType.silo) {
+        refreshSiloAvatars(
+          _clientFactory,
+          GetIt.instance<AuthenticationStore>(),
+          server,
+        ).then((recorded) {
+          if (recorded && mounted) setState(() {});
+        });
+      }
 
       if (allUsers.isNotEmpty && !PlatformDetection.useMobileUi) {
         WidgetsBinding.instance.addPostFrameCallback((_) {

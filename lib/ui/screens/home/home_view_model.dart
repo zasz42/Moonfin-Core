@@ -20,6 +20,7 @@ import '../../../data/repositories/user_views_repository.dart';
 import '../../../data/utils/latest_media_row_normalizer.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/home_row_cache_store.dart';
+import '../../../data/services/ios_widget_service.dart';
 import '../../../data/services/row_data_source.dart';
 import '../../../data/services/topshelf_service.dart';
 import '../../../data/services/tv_channels_service.dart';
@@ -44,6 +45,8 @@ import '../../../util/game_library.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/server_section_title.dart';
 import '../../../util/server_url.dart';
+import '../../../util/trace.dart';
+import '../../../util/home_row_server.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../data/viewmodels/seerr_discover_view_model.dart';
 import '../../widgets/seerr/seerr_shortcuts.dart';
@@ -164,15 +167,19 @@ class HomeViewModel extends ChangeNotifier {
   /// address against a public domain never matches however it is spelled. With
   /// one server there is nowhere else the row could belong, so keep it anyway.
   /// A collection picked from another signed-in server shows only while
-  /// multi-server libraries are on.
+  /// multi-server libraries are on. With several servers saved, a row stamped
+  /// with an address none of the others has can only be this server's.
   bool _belongsToThisServer(HomeSectionConfig cfg) {
     if (cfg.isBuiltin || cfg.pluginSource == HomeSectionPluginSource.custom) {
       return true;
     }
     if (_otherServerRows.containsKey(cfg.stableId)) return _multiServerEnabled;
     if (!_multiServerEnabled) return true;
-    return _isThisServer(cfg.serverId);
+    return isActiveServerRow(cfg.serverId, _serverId, _otherSavedServers);
   }
+
+  /// The other saved servers' addresses as of the last [load].
+  Set<String>? _otherSavedServers;
 
   /// The signed-in server each collection row picked from another server
   /// loads and pages from, by row id.
@@ -361,10 +368,25 @@ class HomeViewModel extends ChangeNotifier {
   /// [newSectionsOnly] loads just the sections that have no rows yet, such as
   /// the Seerr rows that show up once Seerr signs in, and leaves the others
   /// as they are.
+  ///
+  /// Home's rows go out as background requests, so a screen opened while
+  /// they load gets its own requests through first.
   Future<void> load({
     bool preserveExisting = false,
     bool forceRefresh = false,
     bool newSectionsOnly = false,
+  }) => runAsBackgroundRequests(
+    () => _load(
+      preserveExisting: preserveExisting,
+      forceRefresh: forceRefresh,
+      newSectionsOnly: newSectionsOnly,
+    ),
+  );
+
+  Future<void> _load({
+    required bool preserveExisting,
+    required bool forceRefresh,
+    required bool newSectionsOnly,
   }) async {
     _checkAndTriggerDailyExternalRowsRefresh();
     if (_isLoading) {
@@ -422,6 +444,7 @@ class HomeViewModel extends ChangeNotifier {
             ]
           : activeConfigs;
       _otherServerRows = await _findOtherServerRows(configs);
+      _otherSavedServers = otherSavedServerAddresses(_serverId);
       final showFavoritesRows = _prefs.get(
         UserPreferences.displayFavoritesRows,
       );
@@ -707,6 +730,7 @@ class HomeViewModel extends ChangeNotifier {
 
       _saveRowCache();
       _topShelf.update(_rows);
+      _updateIosWidget();
       _watchNext.update(_rows);
       _tvChannels.update();
     } finally {
@@ -763,6 +787,7 @@ class HomeViewModel extends ChangeNotifier {
       rows ??= List<HomeRow>.of(_rows);
       rows[i] = _rows[i].copyWith(items: patched);
     }
+    _updateIosWidget();
     if (rows == null) return;
     _rows = rows;
     notifyListeners();
@@ -1168,8 +1193,18 @@ class HomeViewModel extends ChangeNotifier {
     }
     _saveRowCache();
     _topShelf.update(_rows);
+    _updateIosWidget(playbackOnly: true);
     _watchNext.update(_rows);
     _tvChannels.update();
+  }
+
+  void _updateIosWidget({bool playbackOnly = false}) {
+    IosWidgetService.scheduleRefresh(
+      _dataSource,
+      ownerClient: _client,
+      ownerUserId: _ownerUserId,
+      playbackOnly: playbackOnly,
+    );
   }
 
   /// Refetches the row with [rowId] and replaces it in place, or removes it when
@@ -1220,6 +1255,7 @@ class HomeViewModel extends ChangeNotifier {
 
     _inFlightPagingRowIds.add(row.id);
     _rowsPagedThisLoad.add(row.id);
+    final trace = traceStart('mf.home.pageRow');
     try {
       final seerrType = _seerrRowTypeForId(row.id);
       if (seerrType != null) {
@@ -1294,6 +1330,7 @@ class HomeViewModel extends ChangeNotifier {
     } catch (_) {
     } finally {
       _inFlightPagingRowIds.remove(row.id);
+      trace?.finish();
     }
   }
 
@@ -2700,6 +2737,7 @@ class HomeViewModel extends ChangeNotifier {
   /// resume row, deduped the way [appendNewArrivals] does it.
   void _applyMergedResumeRows(HomeRow? resumeRow, HomeRow? nextUpRow) {
     if (resumeRow == null && nextUpRow == null) return;
+    _updateIosWidget(playbackOnly: true);
     final sorted = appendNewArrivals(const [], [
       ..._prefs.filterContinueWatching(resumeRow?.items ?? const []),
       ..._prefs.filterNextUp(nextUpRow?.items ?? const []),

@@ -75,6 +75,7 @@ class GoogleCastProvider
     MediaServerClient client,
     AggregatedItem item, {
     String? mediaSourceId,
+    bool pinMediaSource = false,
     int? audioStreamIndex,
     int? subtitleStreamIndex,
   }) async {
@@ -91,6 +92,7 @@ class GoogleCastProvider
             maxBitrateMbps: _maxBitrateMbps,
           ),
           mediaSourceId: mediaSourceId,
+          pinMediaSource: pinMediaSource,
           audioStreamIndex: audioStreamIndex,
           subtitleStreamIndex: subtitleStreamIndex,
           enableDirectPlay: open || !hasExplicitIndices,
@@ -129,6 +131,7 @@ class GoogleCastProvider
   // The receiver picks its player from the MIME type, since the stream URL
   // carries no file extension to go on.
   String _contentTypeFor(StreamResolutionResult resolution) {
+    if (resolution.streamUrl.contains('.mpd')) return 'application/dash+xml';
     if (resolution.playMethod == StreamPlayMethod.transcode ||
         resolution.streamUrl.contains('.m3u8')) {
       return 'application/x-mpegURL';
@@ -171,6 +174,7 @@ class GoogleCastProvider
     List<AggregatedItem>? queueItems,
     int? startPositionTicks,
     String? mediaSourceId,
+    bool pinMediaSource = false,
     int? audioStreamIndex,
     int? subtitleStreamIndex,
   }) async {
@@ -180,6 +184,7 @@ class GoogleCastProvider
       client,
       item,
       mediaSourceId: mediaSourceId,
+      pinMediaSource: pinMediaSource,
       audioStreamIndex: audioStreamIndex,
       subtitleStreamIndex: subtitleStreamIndex,
     );

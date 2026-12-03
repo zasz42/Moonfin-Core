@@ -720,6 +720,12 @@ class Media3VideoView(
         private const val STREAMING_MAX_BUFFER_MS = 120_000
         // Memory stops at the byte target long before this.
         private const val WHOLE_VIDEO_BUFFER_MS = 6 * 60 * 60 * 1000
+        // A stream connection dropped without a reset (NAT, proxy, Wi-Fi) is
+        // only noticed when a blocked read gives up, and Media3 can't reopen
+        // it at the current position until then. Matches the mpv backend's
+        // network-timeout so playback reconnects before the buffer runs dry.
+        private const val HTTP_CONNECT_TIMEOUT_MS = 20_000
+        private const val HTTP_READ_TIMEOUT_MS = 20_000
         // Rings a killed process left behind are cleared once per process.
         private var bufferAheadDirCleared = false
         // See scheduleVolumeRestoreNudge.
@@ -2985,15 +2991,14 @@ class Media3VideoView(
 
         httpDataSourceFactory = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(120_000)
-            .setReadTimeoutMs(120_000)
+            .setConnectTimeoutMs(HTTP_CONNECT_TIMEOUT_MS)
+            .setReadTimeoutMs(HTTP_READ_TIMEOUT_MS)
         bootDataSourceFactory = DefaultDataSource.Factory(context, httpDataSourceFactory)
             .setTransferListener(networkByteCounter)
         val assHandler = AssHandler(
             AssRenderType.OVERLAY_CANVAS,
             AssHandlerConfig(cacheSize = assCacheSizeMb()),
         )
-        registerAssFonts(assHandler)
         val assDialogue = AssDialogueQueue()
         // Tie extractor callbacks to this player, not a later replacement.
         val associatedAssOverlay = AtomicReference<MoonfinAssOverlayView?>()
@@ -3002,6 +3007,7 @@ class Media3VideoView(
         assParserFactory = MoonfinAssParserFactory(
             SupAwareSubtitleParserFactory(AssSubtitleParserFactory(assHandler)),
             assHandler,
+            registerFonts = { registerAssFonts(assHandler) },
         )
         // The DoVi wrapper sits outermost so it sees the extractors every
         // inner layer ends up producing.
@@ -5647,8 +5653,9 @@ class Media3VideoView(
         // Also lets go of the last source's ring when this one has none.
         val bufferAhead = bufferAheadFactory(mediaItem)
         if (!usesObservedHlsSource(mediaItem)) {
+            val upstream = bufferAhead ?: bootDataSourceFactory
             return DefaultMediaSourceFactory(
-                bufferAhead ?: bootDataSourceFactory,
+                mediaItem.localConfiguration?.uri?.let { StartupPrefetch.wrap(it, upstream) } ?: upstream,
                 CadenceObservingExtractorsFactory(bootVideoExtractorsFactory) { observations },
             ).setSubtitleParserFactory(assParserFactory).createMediaSource(mediaItem)
         }

@@ -10,6 +10,7 @@ import '../data/services/log_service.dart';
 import '../preference/preference_constants.dart';
 import '../preference/user_preferences.dart';
 import '../util/platform_detection.dart';
+import '../util/trace.dart';
 
 import 'buffer_ahead.dart';
 import 'device_profile_builder.dart';
@@ -56,6 +57,23 @@ class Media3PlayerBackend extends PlayerBackend
 
   static Stream<Map<String, dynamic>> get activityActionStream =>
       _activityActionController.stream;
+
+  /// Starts the native download of a direct-play file's startup bytes before
+  /// the player exists, so they're on disk by the time Media3 opens the file.
+  /// With [indexOnly] it fetches just the header and index.
+  static Future<void> prefetchStartup({
+    required String url,
+    int? bitrate,
+    bool indexOnly = false,
+  }) async {
+    try {
+      await _control.invokeMethod<void>('prefetchStartup', {
+        'url': url,
+        'bitrate': bitrate,
+        'indexOnly': indexOnly,
+      });
+    } catch (_) {}
+  }
 
   /// One-shot FFmpeg audio-extension state reported by the native side at
   /// first player build. Read by the playback diagnostics so silent-TrueHD
@@ -1322,6 +1340,14 @@ class Media3PlayerBackend extends PlayerBackend
   Future<void> play(
     dynamic mediaItem, {
     Duration startPosition = Duration.zero,
+  }) => traceAsync(
+    'mf.player.open',
+    () => _play(mediaItem, startPosition: startPosition),
+  );
+
+  Future<void> _play(
+    dynamic mediaItem, {
+    required Duration startPosition,
   }) async {
     final payload = mediaItem is Map ? mediaItem : const <String, dynamic>{};
     final autoPlay = payload['autoPlay'] != false;

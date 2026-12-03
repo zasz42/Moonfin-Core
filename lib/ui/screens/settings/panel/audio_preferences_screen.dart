@@ -230,6 +230,7 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
     final languages = supportedLanguageOptions;
     final defaultAudioLangOptions = {
       'auto': l10n.autoServerDefault,
+      'originallanguage': l10n.originalLanguageLabel,
       ...languages,
     };
     final fallbackAudioLangOptions = {'': l10n.none, ...languages};
@@ -279,7 +280,7 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
               SwitchPreferenceTile(
                 preference: UserPreferences.preferDefaultAudioTrack,
                 title: l10n.preferDefaultAudioTrack,
-                subtitle: l10n.preferDefaultAudioTrackDescription,
+                subtitle: l10n.preferFileDefaultAudioTrackDescription,
                 icon: Icons.audiotrack,
               ),
               SwitchPreferenceTile(
@@ -383,6 +384,24 @@ class _AudioPreferencesScreenState extends State<_AudioPreferencesScreen> {
                     title: l10n.binauralHeadphones,
                     subtitle: l10n.binauralHeadphonesSubtitle,
                     icon: Icons.headphones,
+                  ),
+                if (PlatformDetection.isAppleTV)
+                  StringPickerPreferenceTile(
+                    preference: UserPreferences.atmosSpeakerLayout,
+                    title: l10n.atmosSpeakerLayout,
+                    description: l10n.atmosSpeakerLayoutDescription,
+                    icon: Icons.speaker_group,
+                    options: {
+                      'off': l10n.off,
+                      for (final layout in const [
+                        '5.1.2',
+                        '5.1.4',
+                        '7.1.2',
+                        '7.1.4',
+                        '9.1.6',
+                      ])
+                        layout: layout,
+                    },
                   ),
               ],
             ),

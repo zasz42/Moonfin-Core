@@ -25,8 +25,11 @@ import '../../../../util/date_format_util.dart';
 import '../../../../util/overview_text.dart';
 import '../../../../util/seerr_credits.dart';
 import '../../../../util/platform_detection.dart';
+import '../../../../util/original_title.dart';
+import '../../../../util/wheel_scroll_controller.dart';
 import '../../../navigation/destinations.dart';
 import '../../../navigation/playback_launcher.dart';
+import '../../../widgets/baked_gradient.dart';
 import '../../../widgets/focus/can_claim_initial_focus.dart';
 import '../../../widgets/live_tv/incomplete_recording.dart';
 import '../../../widgets/logo_view.dart';
@@ -102,7 +105,7 @@ class SpotlightDetailContent extends StatefulWidget {
 class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
   bool _landscape = true;
   bool _modalOpen = false;
-  final _scrollController = ScrollController();
+  final _scrollController = WheelScrollController();
   final _cardsScrollController = ScrollController();
   final _overviewFocusNode = FocusNode(debugLabel: 'SpotlightOverview');
   final _collectionSortFocusNode = FocusNode(debugLabel: 'SpotlightCollectionSort');
@@ -592,63 +595,55 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
           ColoredBox(color: Colors.black.withValues(alpha: alpha)),
         ],
         if (landscape) ...[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  base.withValues(alpha: gradientScale),
-                  base.withValues(alpha: 0.90 * gradientScale),
-                  base.withValues(alpha: 0.45 * gradientScale),
-                  base.withValues(alpha: 0.0),
-                ],
-                stops: const [0.0, 0.35, 0.60, 0.85],
-              ),
+          BakedGradient(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                base.withValues(alpha: gradientScale),
+                base.withValues(alpha: 0.90 * gradientScale),
+                base.withValues(alpha: 0.45 * gradientScale),
+                base.withValues(alpha: 0.0),
+              ],
+              stops: const [0.0, 0.35, 0.60, 0.85],
             ),
           ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [
-                  base.withValues(alpha: gradientScale),
-                  base.withValues(alpha: 0.80 * gradientScale),
-                  base.withValues(alpha: 0.0),
-                ],
-                stops: const [0.0, 0.45, 0.80],
-              ),
+          BakedGradient(
+            gradient: LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              colors: [
+                base.withValues(alpha: gradientScale),
+                base.withValues(alpha: 0.80 * gradientScale),
+                base.withValues(alpha: 0.0),
+              ],
+              stops: const [0.0, 0.45, 0.80],
             ),
           ),
           // Modern's radial vignette, so the edges fall off the same way.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment.center,
-                radius: 1.05,
-                colors: [
-                  base.withValues(alpha: 0.0),
-                  base.withValues(alpha: 0.0),
-                  base.withValues(alpha: 0.32 * gradientScale),
-                ],
-                stops: const [0.0, 0.7, 1.0],
-              ),
+          BakedGradient(
+            gradient: RadialGradient(
+              center: Alignment.center,
+              radius: 1.05,
+              colors: [
+                base.withValues(alpha: 0.0),
+                base.withValues(alpha: 0.0),
+                base.withValues(alpha: 0.32 * gradientScale),
+              ],
+              stops: const [0.0, 0.7, 1.0],
             ),
           ),
         ] else
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  base.withValues(alpha: 0.15 * gradientScale),
-                  base.withValues(alpha: 0.45 * gradientScale),
-                  base.withValues(alpha: 0.85 * gradientScale),
-                ],
-                stops: const [0.0, 0.55, 1.0],
-              ),
+          BakedGradient(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                base.withValues(alpha: 0.15 * gradientScale),
+                base.withValues(alpha: 0.45 * gradientScale),
+                base.withValues(alpha: 0.85 * gradientScale),
+              ],
+              stops: const [0.0, 0.55, 1.0],
             ),
           ),
       ],
@@ -695,6 +690,7 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
     required bool showLogo,
     required bool showVersionBadge,
     String? realName,
+    AggregatedItem? titleItem,
   }) {
     final textTheme = Theme.of(context).textTheme;
     final logoScaleFactor = _desktopScale > 1.1 ? 0.70 : 1.0;
@@ -706,9 +702,10 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
         ? (item.logoImageTag != null ? item.id : item.seriesId)
         : null;
     final itemName = realName ?? item.name;
+    final titleSource = titleItem ?? item;
 
     final titleText = Text(
-      itemName,
+      detailHeading(widget.prefs, titleSource, title: itemName),
       style: (_landscape ? textTheme.displaySmall : textTheme.headlineMedium)
           ?.copyWith(fontWeight: FontWeight.w700, color: _titleColor),
     );
@@ -821,7 +818,13 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
     if (logoTag != null && logoId != null) {
       final itemLogoHeight = (_landscape ? 90.0 : 64.0) * logoScaleFactor;
       final itemLogoWidth = (_landscape ? 360.0 : 260.0) * logoScaleFactor;
-      return SizedBox(
+      final origSubtitle = detailOriginalTitleLine(
+        widget.prefs,
+        titleSource,
+        title: itemName,
+        hasLogo: true,
+      );
+      final logoRow = SizedBox(
         height: itemLogoHeight,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -843,21 +846,50 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
           ],
         ),
       );
-    }
-
-    if (hasMultipleVersions) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      if (origSubtitle == null) return logoRow;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: titleText),
-          const SizedBox(width: 16),
-          Flexible(child: versionBadge()),
+          logoRow,
+          const SizedBox(height: 4),
+          OriginalTitleSubtitle(
+            text: origSubtitle,
+            fontSize: _landscape ? 16 : 14,
+          ),
         ],
       );
     }
 
-    return titleText;
+    final origSubtitle = detailOriginalTitleLine(
+      widget.prefs,
+      titleSource,
+      title: itemName,
+      hasLogo: false,
+    );
+    final Widget heading = hasMultipleVersions
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Flexible(child: titleText),
+              const SizedBox(width: 16),
+              Flexible(child: versionBadge()),
+            ],
+          )
+        : titleText;
+    if (origSubtitle == null) return heading;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        heading,
+        const SizedBox(height: 4),
+        OriginalTitleSubtitle(
+          text: origSubtitle,
+          fontSize: _landscape ? 16 : 14,
+        ),
+      ],
+    );
   }
 
   Widget _metadataRow(
@@ -1171,6 +1203,7 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
             showLogo: visibility.shows(DetailSection.logo),
             showVersionBadge: visibility.shows(DetailSection.versionBadge),
             realName: itemName,
+            titleItem: realItem,
           ),
         const SizedBox(height: 8),
         if (!isPerson) ...[

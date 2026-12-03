@@ -125,6 +125,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timesUpMessage => '지금은 이 계정을 사용할 수 없습니다.';
 
   @override
+  String timesUpMessageNamed(String name) {
+    return '$name\'s account isn\'t available right now.';
+  }
+
+  @override
+  String timesUpBackIn(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Back in $minutes minutes',
+      one: 'Back in 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String timesUpResumesToday(String time) {
     return '오늘 $time부터 다시 사용할 수 있습니다.';
   }
@@ -194,6 +210,23 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get accountActive => '사용 중';
+
+  @override
+  String get profilePictureChange => 'Change picture';
+
+  @override
+  String get profilePictureRemove => 'Remove picture';
+
+  @override
+  String get profilePictureEditHint => 'Change profile picture';
+
+  @override
+  String profilePictureUnsupported(String server) {
+    return 'This image can\'t be used as a profile picture on $server';
+  }
+
+  @override
+  String get profilePictureFailed => 'Couldn\'t update the profile picture';
 
   @override
   String get addUser => '사용자 추가';
@@ -1617,6 +1650,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get goToSeries => '시리즈로 이동';
+
+  @override
+  String get goToAlbum => 'Go to Album';
+
+  @override
+  String get goToArtist => 'Go to Artist';
+
+  @override
+  String get goToAlbumOrArtist => 'Go to Album or Artist';
 
   @override
   String get editMetadata => '메타데이터 편집';
@@ -4010,7 +4052,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get preferDefaultAudioTrack => '기본 오디오 트랙 우선';
 
   @override
-  String get preferDefaultAudioTrackDescription => '더빙 트랙보다 원어 오디오 트랙을 우선합니다.';
+  String get preferFileDefaultAudioTrackDescription =>
+      'Pick the track the file marks as default before matching languages.';
 
   @override
   String get preferAudioDescription => '화면 해설 트랙 우선';
@@ -5114,6 +5157,31 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mediaBarSourceRandom => '무작위';
 
   @override
+  String get mediaBarSortOrder => '정렬 순서';
+
+  @override
+  String get mediaBarSortOrderDescription =>
+      'Order in which selected media bar slides are displayed';
+
+  @override
+  String get mediaBarSortDefault => 'Source Default';
+
+  @override
+  String get mediaBarSortRandom => '무작위';
+
+  @override
+  String get mediaBarSortDateAddedNewest => '추가된 날짜(최신순)';
+
+  @override
+  String get mediaBarSortDateAddedOldest => '추가된 날짜(오래된순)';
+
+  @override
+  String get mediaBarSortReleaseDateNewest => 'Release Date (Newest First)';
+
+  @override
+  String get mediaBarSortReleaseDateOldest => 'Release Date (Oldest First)';
+
+  @override
   String get mediaBarNewReleaseBanner => 'New Release Banner';
 
   @override
@@ -5161,6 +5229,13 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get mediaBarNewMovieDetailDescription =>
       'Under New Movie, show the movie\'s tagline. With none, the label stays on its own.';
+
+  @override
+  String get mediaBarFollowedFirst => 'Followed Series First';
+
+  @override
+  String get mediaBarFollowedFirstDescription =>
+      'Series you\'ve started or marked as favorite come first.';
 
   @override
   String get moviesAndTvShows => '영화 및 TV 프로그램';
@@ -12817,6 +12892,13 @@ class AppLocalizationsKo extends AppLocalizations {
       'Plays 5.1 and 7.1 audio as 3D stereo, so surround sound comes from around you. Only used while headphones are connected.';
 
   @override
+  String get atmosSpeakerLayout => 'Atmos speaker layout';
+
+  @override
+  String get atmosSpeakerLayoutDescription =>
+      'Keeps Dolby Atmos on videos the Apple TV decodes itself, such as AV1. Pick the speaker layout of your receiver or soundbar, or leave it off if it has no Atmos.';
+
+  @override
   String get loudnessTarget => 'Loudness target';
 
   @override
@@ -15629,6 +15711,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get setupNavbarStyleQuestion => '하단 바를 어떻게 표시할까요?';
 
   @override
+  String get setupTopNavbarStyleQuestion => 'How should the top bar look?';
+
+  @override
+  String get setupSidebarStyleQuestion => 'How should the sidebar look?';
+
+  @override
   String get setupNavbarStyleDockHint => '모든 탭 아래에 이름이 표시되는 떠 있는 알약 모양 바입니다.';
 
   @override
@@ -15645,9 +15733,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get setupTourBulletRequests => 'Seerr 미디어 요청';
-
-  @override
-  String get setupTourBulletSyncPlay => 'SyncPlay 함께 시청';
 
   @override
   String get setupTourBulletThemes => '사용자 지정 테마';
@@ -16106,13 +16191,6 @@ class AppLocalizationsKo extends AppLocalizations {
       '포커스된 모던 카드가 펼쳐질 때의 애니메이션 속도를 조정합니다';
 
   @override
-  String get delayCardExpansionOnRapidScroll => '빠른 스크롤 시 카드 펼치기 지연';
-
-  @override
-  String get delayCardExpansionOnRapidScrollSubtitle =>
-      '포커스 이동이 멈춘 뒤에 모던 카드를 펼칩니다';
-
-  @override
   String get animationSpeedExtraSlow => '매우 느리게';
 
   @override
@@ -16497,6 +16575,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get detailsScreenBackdrop => '상세 화면 배경';
+
+  @override
+  String get shuffleBackdrops => 'Shuffle Backdrops';
+
+  @override
+  String get shuffleBackdropsDescription =>
+      'Display backdrops in server or randomized order';
+
+  @override
+  String get backdropDuration => 'Backdrop Duration';
 
   @override
   String get detailsBackdropSize => '배경 크기';
@@ -18469,4 +18557,27 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sharedChangeForEveryone => 'Change for Everyone';
+
+  @override
+  String get showOriginalTitle => 'Show Original Title';
+
+  @override
+  String get showOriginalTitleDetailsDescription =>
+      'Display the original title on detail pages when it differs from the localized title';
+
+  @override
+  String get showOriginalTitleLibraryDescription =>
+      'Display the original title on library items when it differs from the localized title';
+
+  @override
+  String get originalTitleModeOff => '비활성화됨(트랜스코딩 선호)';
+
+  @override
+  String get originalTitleModeReplace => 'Show Original Title';
+
+  @override
+  String get originalTitleModeSubtitle => 'Show as Sub-Title';
+
+  @override
+  String get originalTitleModeParentheses => 'Show in Parentheses';
 }

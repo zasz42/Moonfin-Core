@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import '../../theme/focus_foreground.dart';
+import '../../widgets/baked_gradient.dart';
 import '../../widgets/bounded_network_image.dart';
 import '../../widgets/offline_aware_image.dart';
 import '../../widgets/anime_marker_badge.dart';
@@ -133,6 +134,7 @@ import '../../widgets/overlay_sheet.dart';
 import '../../../playback/external_player_policy.dart';
 import '../../../playback/hdr_stream_capability.dart';
 import '../../../playback/known_defects.dart';
+import '../../../playback/media3_player_backend.dart';
 import '../../../playback/server_shuffle_queue.dart';
 import '../../../syncplay/syncplay_manager.dart';
 import '../../../watch_party/silo_watch_party_manager.dart';
@@ -153,7 +155,9 @@ import '../../../util/subtitle_track_logic.dart';
 import '../../../util/audio_track_logic.dart';
 import '../../../util/artwork_request_size.dart';
 import '../../../util/platform_detection.dart';
+import '../../../util/original_title.dart';
 import '../../../util/signed_in_server_features.dart';
+import '../../../util/wheel_scroll_controller.dart';
 import 'detail_layout_metrics.dart';
 import 'play_item_on_screen.dart';
 
@@ -839,6 +843,7 @@ class _ItemDetailScreenState extends State<ItemDetailScreen>
               [item],
               startPosition: startPosition,
               mediaSourceId: mediaSourceId,
+              pinMediaSource: _isPickedVersion(_viewModel, mediaSourceId),
               enableDirectPlay: !forceTranscode,
               enableDirectStream: !forceTranscode,
             ),
@@ -1590,7 +1595,7 @@ class _DetailContentState extends State<_DetailContent> {
   @override
   void initState() {
     super.initState();
-    _scrollController = ScrollController();
+    _scrollController = WheelScrollController();
     _contentFocusNode = FocusNode(
       debugLabel: 'detailContent',
       canRequestFocus: false,
@@ -1863,13 +1868,11 @@ class _DetailContentState extends State<_DetailContent> {
               ),
             if (isReadableBook)
               const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x000F182A), Color(0x440A1324)],
-                    ),
+                child: BakedGradient(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x000F182A), Color(0x440A1324)],
                   ),
                 ),
               )
@@ -2975,6 +2978,7 @@ class _DetailContentState extends State<_DetailContent> {
               [item],
               startPosition: startPosition,
               mediaSourceId: mediaSourceId,
+              pinMediaSource: _isPickedVersion(widget.viewModel, mediaSourceId),
               enableDirectPlay: !forceTranscode,
               enableDirectStream: !forceTranscode,
             ),
@@ -4115,16 +4119,13 @@ class _GradientScrim extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xCC000000), Color(0x66000000), Color(0xCC000000)],
-            stops: [0.0, 0.3, 1.0],
-          ),
+      child: BakedGradient(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xCC000000), Color(0x66000000), Color(0xCC000000)],
+          stops: [0.0, 0.3, 1.0],
         ),
-        child: SizedBox.expand(),
       ),
     );
   }
@@ -4169,6 +4170,11 @@ class _HeaderSection extends StatelessWidget {
     final isCollection = item.type == 'BoxSet';
     final seerrStatus = seerrItemStatus(viewModel);
     final isNeon = ThemeRegistry.active.id == ThemeRegistry.neonPulseId;
+    final hasLogo =
+        !isEpisode &&
+        item.logoImageTag != null &&
+        visibility.shows(DetailSection.logo);
+    final origSubtitle = detailOriginalTitleLine(prefs, item, hasLogo: hasLogo);
 
     final infoColumn = Column(
       crossAxisAlignment: isMobile
@@ -4216,11 +4222,9 @@ class _HeaderSection extends StatelessWidget {
               ],
             ),
           ),
-        if (!isEpisode &&
-            item.logoImageTag != null &&
-            visibility.shows(DetailSection.logo))
+        if (hasLogo)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: origSubtitle != null ? 6 : 12),
             child: isMobile
                 ? Center(
                     child: LogoView(
@@ -4245,7 +4249,7 @@ class _HeaderSection extends StatelessWidget {
           )
         else
           Text(
-            item.name,
+            detailHeading(prefs, item),
             style: Theme.of(context).textTheme.headlineLarge?.copyWith(
               color: isNeon
                   ? AppColorScheme.accent
@@ -4258,6 +4262,15 @@ class _HeaderSection extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: isMobile ? TextAlign.center : null,
           ),
+        if (origSubtitle != null) ...[
+          const SizedBox(height: 4),
+          OriginalTitleSubtitle(
+            text: origSubtitle,
+            fontSize: isMobile ? 14 : 16,
+            textAlign: isMobile ? TextAlign.center : null,
+            shadows: _textShadows,
+          ),
+        ],
         const SizedBox(height: 8),
         DetailMetadataRow(
           item: item,
@@ -4992,7 +5005,9 @@ class DetailActionButtons extends StatefulWidget {
 
   /// How wide the column hosting the row is. The two column layout measures
   /// its buttons against this to decide when they stop fitting on one line,
-  /// which the per device count gets wrong in a column this narrow.
+  /// which the per device count gets wrong in a column this narrow. With
+  /// [fullWidthPrimary] or [overflowAsMenu] it also caps how many buttons
+  /// show before the rest move behind the ellipsis.
   final double? rowMaxWidth;
   final FocusNode? actionRowRightFocusNode;
   final FocusNode? extraFirstFocusNode;
@@ -6213,6 +6228,12 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
   }
 
   bool _playLaunchInFlight = false;
+  // Static so a page drawing these buttons twice still asks only once.
+  static ({String key, Future<List<Map<String, dynamic>>> intros})?
+  _earlyIntros;
+  static const _indexPrefetchDelay = Duration(milliseconds: 1500);
+  Timer? _indexPrefetchTimer;
+  String? _indexPrefetchKey;
   bool _autoPlayTriggered = false;
   bool _availableOffline = false;
   DownloadService? _downloadService;
@@ -6349,6 +6370,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     });
     _checkOffline();
     _loadRecordingOwners();
+    _maybeStartIntrosLookup();
+    _maybeScheduleIndexPrefetch();
     _maybeTriggerAutoPlay();
   }
 
@@ -6357,6 +6380,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     _downloadService?.removeListener(_onDownloadChanged);
     _recordingOwners?.removeListener(_onOwnersChanged);
     _userSub?.cancel();
+    _indexPrefetchTimer?.cancel();
     _localTvPlayFocusNode.dispose();
     _overflowMoreFocusNode.dispose();
     _overflowFirstExtraFocusNode.dispose();
@@ -6933,9 +6957,89 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       buttonLimit == 0 &&
       !userArranged;
 
-  int _calculateMaxVisibleButtons(BuildContext context) {
+  /// How a modern row of [width] lays out the circles under a full-width
+  /// Play: how many share the line, the ellipsis among them, and the gap that
+  /// spreads a full line to end flush with Play's edge. The gap may close to
+  /// three quarters of the usual one to fit one more circle.
+  @visibleForTesting
+  static ({int circles, double spacing}) stackedRowLayout(
+    double width, {
+    double scale = 1.0,
+  }) {
+    final slot = 52.0 * scale;
+    final usual = 8.0 * scale;
+    final tightest = usual * 0.75;
+    // A column exactly n slots wide can land a hair under n at some scales.
+    final fit = ((width + tightest) / (slot + tightest) + 1e-6).floor();
+    if (fit < 2) return (circles: fit < 1 ? 1 : fit, spacing: usual);
+    // A hair under the exact gap, so rounding never pushes the last circle
+    // onto a line of its own.
+    final spacing = (width - fit * slot) / (fit - 1) - 0.01;
+    return (circles: fit, spacing: spacing);
+  }
+
+  /// How many buttons a modern row of [width] holds with Play inline and the
+  /// ellipsis at the end, measured with one circle grown to its widest so
+  /// moving focus along the row never wraps it.
+  @visibleForTesting
+  static int inlineRowCapacity(
+    double width,
+    double spacing, {
+    double scale = 1.0,
+  }) {
+    final grown = _modernFocusedFloor * scale;
+    var count = 1;
+    while (count < 50 &&
+        modernRowWorstWidth(count + 1, spacing, grown, scale: scale) <=
+            width) {
+      count++;
+    }
+    return count;
+  }
+
+  /// The count that fits the host's column on a desktop or TV: the [stacked]
+  /// line under a full-width Play plus Play's own slot when there is one, or
+  /// what an ellipsis row holds inline with Play. Null when the host gives no
+  /// width, for an inline row that expands its extras, and on a compact
+  /// layout, which keeps the host's count.
+  int? _rowFit(
+    BuildContext context,
+    ({int circles, double spacing})? stacked, {
+    required bool hasPrimary,
+  }) {
+    if (stacked != null) return stacked.circles + (hasPrimary ? 1 : 0);
+    final width = widget.rowMaxWidth;
+    if (!widget.modernStyle ||
+        !widget.overflowAsMenu ||
+        width == null ||
+        _isCompact(context)) {
+      return null;
+    }
+    final scale = _desktopUiScale();
+    return inlineRowCapacity(width, 8.0 * scale, scale: scale);
+  }
+
+  /// [stackedRowLayout] for this row, or null when Play doesn't span a
+  /// column the host measured, or the layout is compact.
+  ({int circles, double spacing})? _stackedLayout(BuildContext context) {
+    final width = widget.rowMaxWidth;
+    if (!widget.modernStyle ||
+        !widget.fullWidthPrimary ||
+        width == null ||
+        _isCompact(context)) {
+      return null;
+    }
+    return stackedRowLayout(width, scale: _desktopUiScale());
+  }
+
+  int _calculateMaxVisibleButtons(BuildContext context, int? fit) {
     final override = widget.maxVisibleButtonsOverride;
-    if (override != null) return override > 2 ? override : 2;
+    if (override != null || fit != null) {
+      final count = override == null
+          ? fit!
+          : (fit == null || override < fit ? override : fit);
+      return count > 2 ? count : 2;
+    }
     final prefs = GetIt.instance<UserPreferences>();
     final prefLimit = prefs.get(UserPreferences.detailButtonsMaxVisible);
     if (prefLimit > 0) {
@@ -7145,6 +7249,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
     // Auto play can be asked for again once the first has been used up.
     if (widget.autoPlay && !oldWidget.autoPlay) _autoPlayTriggered = false;
+    _maybeStartIntrosLookup();
+    _maybeScheduleIndexPrefetch();
     _maybeTriggerAutoPlay();
   }
 
@@ -8168,7 +8274,15 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     final desktopScale = _desktopUiScale();
     final buttonSpacing = compact ? 4.0 : 8.0 * desktopScale;
     final buttonRunSpacing = compact ? 10.0 : 12.0 * desktopScale;
-    final maxVisible = _calculateMaxVisibleButtons(context);
+    final stacked = _stackedLayout(context);
+    final rowFit = _rowFit(context, stacked, hasPrimary: primaryAction != null);
+    final maxVisible = _calculateMaxVisibleButtons(context, rowFit);
+    // Only a full line of circles spreads to end flush with Play. A shorter
+    // one keeps the usual gap rather than drifting apart.
+    double circleSpacing(int circles) =>
+        stacked != null && circles >= stacked.circles
+        ? stacked.spacing
+        : buttonSpacing;
 
     List<Widget> primaryButtons;
     List<Widget> extraButtons;
@@ -8249,7 +8363,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                 ? true
                 : (compact ||
                     PlatformDetection.isTV ||
-                    widget.maxVisibleButtonsOverride != null)),
+                    widget.maxVisibleButtonsOverride != null ||
+                    rowFit != null)),
       );
       final int visibleCount = split.visibleCount;
       needsOverflow = split.needsOverflow;
@@ -8366,7 +8481,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           : Align(
               alignment: rowAlignment,
               child: Wrap(
-                spacing: buttonSpacing,
+                spacing: circleSpacing(allButtons.length - 1),
                 runSpacing: buttonRunSpacing,
                 crossAxisAlignment: widget.modernStyle
                     ? WrapCrossAlignment.center
@@ -8578,7 +8693,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Wrap(
-                  spacing: buttonSpacing,
+                  spacing: circleSpacing(
+                    primaryButtons.length + (primaryAction == null ? 1 : 0),
+                  ),
                   runSpacing: buttonRunSpacing,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   // On mobile the collapsed row is full (overflow is active), so
@@ -8596,7 +8713,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                   SizedBox(
                     width: double.infinity,
                     child: Wrap(
-                      spacing: buttonSpacing,
+                      spacing: circleSpacing(extraButtons.length),
                       runSpacing: buttonRunSpacing,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       // Match the collapsed row: justify the revealed tiles edge
@@ -9021,6 +9138,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         UserPreferences.preferDefaultAudioTrack,
       ),
       preferAudioDescription: prefs.get(UserPreferences.preferAudioDescription),
+      originalLanguage: widget.viewModel.item?.originalLanguage,
       explicitAudioIndex: null,
       lastExplicitAudioIndex: manager.lastExplicitAudioIndex,
       lastExplicitAudioTitle: manager.lastExplicitAudioTitle,
@@ -9459,40 +9577,60 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
   }
 
+  /// Whether [item] could get prerolls. The server decides which libraries
+  /// actually get them, so this only rules out what can't ever carry one.
+  bool _mayHavePrerolls(AggregatedItem item) {
+    if ((item.rawData['MediaType'] as String?) != 'Video' ||
+        item.type == 'TvChannel' ||
+        (item.rawData['Status'] as String?) == 'InProgress') {
+      return false;
+    }
+    final prefs = GetIt.instance<UserPreferences>();
+    if (!prefs.get(UserPreferences.cinemaModeEnabled)) return false;
+    return item.type != 'Episode' ||
+        prefs.get(UserPreferences.cinemaModeEpisodesEnabled);
+  }
+
+  static String _itemKey(AggregatedItem item) =>
+      '${item.serverId}/${item.id}';
+
+  /// Asks for the page item's prerolls as soon as it loads, so a Play press
+  /// finds the answer waiting. The next play of that item takes it.
+  void _maybeStartIntrosLookup() {
+    final item = viewModel.item;
+    if (item == null ||
+        _earlyIntros?.key == _itemKey(item) ||
+        !_mayHavePrerolls(item)) {
+      return;
+    }
+    final intros = _clientForItem(item).itemsApi.getIntros(item.id);
+    // A failure still reaches the play that awaits it, which then starts
+    // without prerolls.
+    intros.ignore();
+    _earlyIntros = (key: _itemKey(item), intros: intros);
+  }
+
   Future<List<AggregatedItem>> _prerollsForStart(
     AggregatedItem item,
     Duration startPosition, {
     required bool useExternalPlayer,
   }) async {
-    if (useExternalPlayer) {
-      return const [];
-    }
-    // The server decides which libraries actually get prerolls, so all we rule
-    // out here are the things that can't ever carry one.
-    if ((item.rawData['MediaType'] as String?) != 'Video') {
-      return const [];
-    }
-    if (item.type == 'TvChannel') {
-      return const [];
-    }
-    if ((item.rawData['Status'] as String?) == 'InProgress') {
-      return const [];
-    }
-    if (startPosition > Duration.zero) {
-      return const [];
-    }
-    final prefs = GetIt.instance<UserPreferences>();
-    if (!prefs.get(UserPreferences.cinemaModeEnabled)) {
-      return const [];
-    }
-    if (item.type == 'Episode' &&
-        !prefs.get(UserPreferences.cinemaModeEpisodesEnabled)) {
+    if (useExternalPlayer ||
+        startPosition > Duration.zero ||
+        !_mayHavePrerolls(item)) {
       return const [];
     }
 
     try {
-      final client = _clientForItem(item);
-      final intros = await client.itemsApi.getIntros(item.id);
+      final early = _earlyIntros;
+      final Future<List<Map<String, dynamic>>> lookup;
+      if (early != null && early.key == _itemKey(item)) {
+        _earlyIntros = null;
+        lookup = early.intros;
+      } else {
+        lookup = _clientForItem(item).itemsApi.getIntros(item.id);
+      }
+      final intros = await lookup;
       if (intros.isEmpty) {
         return const [];
       }
@@ -9592,6 +9730,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       audioSelectionExplicit: applyNow && audioSelectionExplicit,
       subtitleSelectionExplicit: applyNow && subtitleSelectionExplicit,
       mediaSourceId: applyNow ? mediaSourceId : null,
+      pinMediaSource: _isPickedVersion(widget.viewModel, mediaSourceId),
       enableDirectPlay: directAllowed,
       enableDirectStream: directAllowed,
     );
@@ -9609,6 +9748,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         audioStreamIndex: audioStreamIndex,
         subtitleStreamIndex: subtitleStreamIndex,
         mediaSourceId: mediaSourceId,
+        pinMediaSource: _isPickedVersion(widget.viewModel, mediaSourceId),
         audioSelectionExplicit: audioSelectionExplicit,
         subtitleSelectionExplicit: subtitleSelectionExplicit,
       );
@@ -9822,6 +9962,113 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     }
 
     return queue.sublist(0, nextIndex);
+  }
+
+  /// Hydrates the episode about to play while the one after it is checked,
+  /// since neither waits on the other. The page's own item already carries
+  /// MediaSources, so it's reused instead of fetched again.
+  Future<(AggregatedItem, List<AggregatedItem>)> _hydrateEpisodeQueue(
+    List<AggregatedItem> queue,
+    int index, {
+    AggregatedItem? pageItem,
+  }) async {
+    final queued = queue[index];
+    final hydrated =
+        pageItem != null &&
+            queued.id == pageItem.id &&
+            pageItem.mediaSources.isNotEmpty
+        ? Future.value(pageItem)
+        : _ensureHydrated(queued);
+    final truncated = _truncateQueueIfImmediateNextUnplayable(
+      queue,
+      startIndex: index,
+    );
+    final selected = await hydrated;
+    queue[index] = selected;
+    final result = await truncated;
+    // A shortened queue is a copy that may predate the swap above.
+    result[index] = selected;
+    return (selected, result);
+  }
+
+  /// Starts what only needs the page's own item before the player screen is
+  /// pushed, so it overlaps building that screen: the preroll lookup, and
+  /// Media3's download of the file's startup bytes. Items without their own
+  /// media, like a series or a playlist, play something else and are skipped.
+  Future<List<AggregatedItem>>? _startEarlyPlaybackWork(
+    AggregatedItem item, {
+    required Duration startPosition,
+    required bool useExternalPlayer,
+    required bool forceTranscode,
+  }) {
+    if (item.rawData['MediaType'] != 'Video' || item.mediaSources.isEmpty) {
+      return null;
+    }
+    if (!useExternalPlayer && !forceTranscode) _prefetchStartupBytes(item);
+    return _prerollsForStart(
+      item,
+      startPosition,
+      useExternalPlayer: useExternalPlayer,
+    );
+  }
+
+  /// Once the page has been open a moment, fetches just its file's header and
+  /// index, a few megabytes at most, so a later Play finds them on disk. A page
+  /// left right away fetches nothing.
+  void _maybeScheduleIndexPrefetch() {
+    final item = viewModel.item;
+    if (item == null ||
+        _indexPrefetchKey == _itemKey(item) ||
+        item.rawData['MediaType'] != 'Video' ||
+        item.mediaSources.isEmpty ||
+        (PlatformDetection.isTV && ExternalPlayerPolicy.coversQueue([item]))) {
+      return;
+    }
+    _indexPrefetchKey = _itemKey(item);
+    _indexPrefetchTimer?.cancel();
+    _indexPrefetchTimer = Timer(_indexPrefetchDelay, () {
+      if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+      _prefetchStartupBytes(item, indexOnly: true);
+    });
+  }
+
+  void _prefetchStartupBytes(AggregatedItem item, {bool indexOnly = false}) {
+    if (!PlatformDetection.isAndroid) return;
+    final prefs = GetIt.instance<UserPreferences>();
+    if (prefs.get(UserPreferences.playbackEnginePreference) !=
+        PlaybackEnginePreference.media3) {
+      return;
+    }
+    final source = selectedMediaSourceForItem(
+      item,
+      widget.selectedMediaSourceId,
+    );
+    final sourceId = source?['Id']?.toString();
+    if (source == null ||
+        sourceId == null ||
+        source['Protocol'] != 'File' ||
+        source['IsRemote'] == true) {
+      return;
+    }
+    final client = _clientForItem(item);
+    final token = client.accessToken;
+    final type = client.serverType;
+    if (token == null ||
+        (type != ServerType.jellyfin && type != ServerType.emby)) {
+      return;
+    }
+    final url = client.playbackApi.getStreamUrl(
+      item.id,
+      mediaSourceId: sourceId,
+    );
+    final separator = url.contains('?') ? '&' : '?';
+    Media3PlayerBackend.prefetchStartup(
+      url:
+          '$url$separator${type.tokenQueryParam}='
+          '${Uri.encodeQueryComponent(token)}',
+      bitrate: (source['Bitrate'] as num?)?.toInt(),
+      indexOnly: indexOnly,
+    );
   }
 
   Future<bool> _pushPlayerRouteWhileStartingPlayback(
@@ -10059,6 +10306,31 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         item.type == 'AlbumArtist' ||
         mediaType == 'Audio';
 
+    final earlyStart = resume
+        ? (item.playbackPosition ?? Duration.zero)
+        : Duration.zero;
+    final earlyPrerolls = isAudio
+        ? null
+        : _startEarlyPlaybackWork(
+            item,
+            startPosition: earlyStart,
+            useExternalPlayer: useExternalPlayer,
+            forceTranscode: forceTranscode,
+          );
+    Future<List<AggregatedItem>> prerollsFor(
+      AggregatedItem target,
+      Duration startPosition,
+    ) =>
+        earlyPrerolls != null &&
+            target.id == item.id &&
+            startPosition == earlyStart
+        ? earlyPrerolls
+        : _prerollsForStart(
+            target,
+            startPosition,
+            useExternalPlayer: useExternalPlayer,
+          );
+
     PlaybackLaunchSession? launchSession;
     Future<bool> preparePlayback() => _runWithDolbyVisionStartupFallbackPrompt(
       context,
@@ -10168,14 +10440,8 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
               (e) => e.id == targetEpisode.id,
             );
             final idx = startIndex >= 0 ? startIndex : 0;
-            var selectedEpisode = queueEpisodes[idx];
-            selectedEpisode = await _ensureHydrated(selectedEpisode);
-            queueEpisodes[idx] = selectedEpisode;
-
-            final seriesQueue = await _truncateQueueIfImmediateNextUnplayable(
-              queueEpisodes,
-              startIndex: idx,
-            );
+            final (selectedEpisode, seriesQueue) =
+                await _hydrateEpisodeQueue(queueEpisodes, idx);
             final startPosition =
                 resume && (rewatch != null || !isFullyWatched)
                 ? (selectedEpisode.playbackPosition ?? Duration.zero)
@@ -10239,15 +10505,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                   )
                 : episodes.indexWhere((e) => !e.isPlayed);
             final idx = startIndex >= 0 ? startIndex : 0;
-            var selectedEpisode = episodes[idx];
-            selectedEpisode = await _ensureHydrated(selectedEpisode);
-            episodes[idx] = selectedEpisode;
+            final (selectedEpisode, seasonQueue) =
+                await _hydrateEpisodeQueue(episodes, idx);
             ensureLaunchStillWanted(launchSession);
-
-            final seasonQueue = await _truncateQueueIfImmediateNextUnplayable(
-              episodes,
-              startIndex: idx,
-            );
             final startPosition = resume
                 ? (selectedEpisode.playbackPosition ?? Duration.zero)
                 : Duration.zero;
@@ -10331,15 +10591,11 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                 (e) => e.id == item.id,
               );
               final idx = startIndex >= 0 ? startIndex : 0;
-              var selectedEpisode = playableEpisodes[idx];
-              selectedEpisode = await _ensureHydrated(selectedEpisode);
-              playableEpisodes[idx] = selectedEpisode;
-              ensureLaunchStillWanted(launchSession);
-
-              final episodeQueue =
-                  await _truncateQueueIfImmediateNextUnplayable(
+              final (selectedEpisode, episodeQueue) =
+                  await _hydrateEpisodeQueue(
                     playableEpisodes,
-                    startIndex: idx,
+                    idx,
+                    pageItem: item,
                   );
               ensureLaunchStillWanted(launchSession);
 
@@ -10351,10 +10607,9 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
                         Duration.zero)
                   : Duration.zero;
 
-              final prerolls = await _prerollsForStart(
+              final prerolls = await prerollsFor(
                 selectedEpisode,
                 startPosition,
-                useExternalPlayer: useExternalPlayer,
               );
               ensureLaunchStillWanted(launchSession);
 
@@ -10742,11 +10997,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
             final startPosition = resume
                 ? (item.playbackPosition ?? Duration.zero)
                 : Duration.zero;
-            final prerolls = await _prerollsForStart(
-              item,
-              startPosition,
-              useExternalPlayer: useExternalPlayer,
-            );
+            final prerolls = await prerollsFor(item, startPosition);
             ensureLaunchStillWanted(launchSession);
             final selectedMediaSourceId = widget.selectedMediaSourceId;
             final dvForceTranscode =
@@ -10935,6 +11186,10 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       item: item,
       startPositionTicks: positionTicks,
       mediaSourceId: widget.selectedMediaSourceId,
+      pinMediaSource: _isPickedVersion(
+        widget.viewModel,
+        widget.selectedMediaSourceId,
+      ),
       audioStreamIndex: audioStreamIndex,
       subtitleStreamIndex: subtitleStreamIndex,
     );
@@ -11260,7 +11515,15 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
       results = await withProgressSnackBar(
         messenger,
         AppLocalizations.of(context).searchingSubtitles,
-        () => searchRemoteSubtitlesIn(client.itemsApi, item.id, languages),
+        () => searchRemoteSubtitlesIn(
+          client.itemsApi,
+          item.id,
+          languages,
+          mediaSourceId: selectedMediaSourceForItem(
+            item,
+            widget.selectedMediaSourceId,
+          )?['Id']?.toString(),
+        ),
       );
     } catch (error) {
       if (!context.mounted) {
@@ -11504,6 +11767,7 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
     );
     if (result != null && result < sources.length) {
       final id = sources[result]['Id']?.toString();
+      widget.viewModel.pickedMediaSourceId = id;
       widget.onSelectedMediaSourceChanged(id);
     }
   }
@@ -11840,6 +12104,11 @@ Future<_DolbyVisionPlayDecision?> _showDolbyVisionFallbackDecisionDialog(
     rememberBehavior: rememberChoice ? choice : null,
   );
 }
+
+/// Only a version the viewer picked is pinned, so Silo can still fall back
+/// from a default this device can't play.
+bool _isPickedVersion(ItemDetailViewModel viewModel, String? mediaSourceId) =>
+    mediaSourceId != null && mediaSourceId == viewModel.pickedMediaSourceId;
 
 Future<bool> _anyItemHasCompletedDownload(
   Iterable<AggregatedItem> items,

@@ -490,13 +490,12 @@ class RowDataSource {
     );
   }
 
-  /// Latest items of [includeItemTypes] across every library, used to feed the
-  /// Android TV launcher channel rows where a single per library row does not
-  /// make sense.
+  /// Latest items of [includeItemTypes] for launcher rows and widgets.
   Future<List<AggregatedItem>> loadLatestByType(
     String serverId,
     List<String> includeItemTypes, {
     int limit = _defaultLimit,
+    bool respectLibraryVisibility = false,
   }) async {
     final isTv =
         includeItemTypes.contains('Series') ||
@@ -508,14 +507,34 @@ class RowDataSource {
       maxLimit: _maxItems,
       hideWatched: hideWatched,
     );
-    final response = await _client.itemsApi.getLatestItems(
-      includeItemTypes: includeItemTypes,
-      limit: fetchLimit,
-      fields: _fields,
-      enableImageTypes: _imageTypes,
-      imageTypeLimit: _imageTypeLimit,
-    );
-    final items = _parseItems(response, serverId);
+    Future<Map<String, dynamic>> fetch(String? parentId) =>
+        _client.itemsApi.getLatestItems(
+          parentId: parentId,
+          includeItemTypes: includeItemTypes,
+          limit: fetchLimit,
+          fields: _fields,
+          enableImageTypes: _imageTypes,
+          imageTypeLimit: _imageTypeLimit,
+        );
+    final parentIds = respectLibraryVisibility
+        ? await GetIt.instance<LibraryScopeService>().latestLibraryIds(
+            includeItemTypes,
+          )
+        : null;
+    final responses = parentIds == null
+        ? [await fetch(null)]
+        : await mapBounded(parentIds, 3, fetch);
+    final items = [
+      for (final response in responses)
+        if (response != null) ..._parseItems(response, serverId),
+    ];
+    if (responses.length > 1) {
+      items.sort(
+        (a, b) => (b.dateCreated?.millisecondsSinceEpoch ?? 0).compareTo(
+          a.dateCreated?.millisecondsSinceEpoch ?? 0,
+        ),
+      );
+    }
     if (isTv) {
       return BetterPostersService.withSeriesProviderIds(
         (_) => _client,
@@ -534,7 +553,7 @@ class RowDataSource {
         hideWatched: true,
       );
     }
-    return items;
+    return parentIds == null ? items : items.take(limit).toList();
   }
 
   /// Recently released items of [includeItemTypes] across every library, the
@@ -1160,6 +1179,8 @@ class RowDataSource {
             sortBy: sortBy,
             sortOrder: sortOrder,
             recursive: false,
+            // A playlist holds individual titles, not the collections they belong to.
+            collapseBoxSetItems: false,
             limit: _fullRowFetchLimit,
           );
     final row = _buildRow(
@@ -1694,6 +1715,7 @@ class RowDataSource {
               sortBy: sortPref.apiValue,
               sortOrder: sortOrder,
               recursive: false,
+              collapseBoxSetItems: false,
               startIndex: currentOffset,
               limit: _defaultLimit,
             );
@@ -2127,6 +2149,7 @@ class RowDataSource {
     String? sortBy,
     String? sortOrder,
     bool? recursive,
+    bool? collapseBoxSetItems,
     int? startIndex,
     int? limit,
     bool? isFavorite,
@@ -2146,6 +2169,7 @@ class RowDataSource {
         sortBy: sortBy,
         sortOrder: sortOrder,
         recursive: recursive,
+        collapseBoxSetItems: collapseBoxSetItems,
         startIndex: startIndex,
         limit: limit,
         isFavorite: isFavorite,
@@ -2172,6 +2196,7 @@ class RowDataSource {
         sortBy: fallbackSort,
         sortOrder: sortOrder,
         recursive: recursive,
+        collapseBoxSetItems: collapseBoxSetItems,
         startIndex: startIndex,
         limit: limit,
         isFavorite: isFavorite,
@@ -2790,6 +2815,7 @@ class RowDataSource {
         (batch) => _client.itemsApi.getItems(
           recursive: true,
           includeItemTypes: const ['Movie', 'Series'],
+          collapseBoxSetItems: false,
           anyProviderIdEquals: batch.join(','),
           // Bounds the answer from a server that ignores the filter.
           limit: batch.length * 2,
@@ -2837,6 +2863,8 @@ class RowDataSource {
       final response = await _client.itemsApi.getItems(
         recursive: true,
         includeItemTypes: const ['Movie', 'Series'],
+        // Keep movies inside collections visible so their provider ids enter the index.
+        collapseBoxSetItems: false,
         fields: 'ProviderIds',
         imageTypeLimit: 0,
         startIndex: start,

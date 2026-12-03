@@ -56,6 +56,7 @@ class SiloMediaStreamResolver
     int? subtitleStreamIndex,
     int? startTimeTicks,
     String? mediaSourceId,
+    bool pinMediaSource = false,
     bool enableDirectPlay = true,
     bool enableDirectStream = true,
     bool enableTranscoding = true,
@@ -93,7 +94,11 @@ class SiloMediaStreamResolver
       );
       // A version the viewer picked plays as that version, on a server that
       // can keep an attempt on one file.
-      final pinned = file.explicit && playable.has('fixed_media_file_v1');
+      final pinned =
+          file.pinned(
+            picked: pinMediaSource && (mediaSourceId?.isNotEmpty ?? false),
+          ) &&
+          playable.has('fixed_media_file_v1');
       return {
         'protocol_version': 3,
         'client_features': capabilities.clientFeatures,
@@ -111,7 +116,7 @@ class SiloMediaStreamResolver
         'start_position': siloStartPosition(startTimeTicks),
         'audio_track_index': ?_audioOrdinal(file.source, audioStreamIndex),
         // Off (-1) or no choice sends none, which plays without.
-        'subtitle_track_index': ?siloSubtitleCombinedIndex(
+        'subtitle_track_index': ?siloListedSubtitleIndex(
           file.source,
           subtitleStreamIndex,
         ),
@@ -240,6 +245,10 @@ class SiloMediaStreamResolver
     if (session == null || session.ended) {
       throw StateError('No live Silo session for ${current.playSessionId}');
     }
+    final newSubtitle = await _newSubtitle(session, request);
+    if (session.ended) {
+      throw StateError('No live Silo session for ${current.playSessionId}');
+    }
     final client = _silo;
     final plan = session.plan;
     final failure = request.reason == ReplanReason.failure;
@@ -284,7 +293,7 @@ class SiloMediaStreamResolver
         request.position.inMicroseconds * 10,
       ),
       'metered': start['metered'] ?? false,
-      'selected_tracks': _replanTracks(session, request),
+      'selected_tracks': _replanTracks(session, request, newSubtitle),
       'client_capabilities': start['client_capabilities'],
       'client_playback_context': offersTransforms
           ? start['client_playback_context']
@@ -389,6 +398,7 @@ class SiloMediaStreamResolver
   Map<String, dynamic> _replanTracks(
     SiloPlaybackSession session,
     ReplanRequest request,
+    int? newSubtitle,
   ) {
     final tracks = _selectedTracks(session.plan);
     if (request.reason != ReplanReason.trackChange) return tracks;
@@ -401,24 +411,54 @@ class SiloMediaStreamResolver
     );
     if (audio != null) tracks['audio'] = audio;
     // -1 is off, which a track change says by leaving the subtitle out. An
-    // index Silo knows (the file's own, or a downloaded one from the plan)
+    // index Silo knows (the file's own, or a downloaded one)
     // is named, and anything else keeps the plan's.
     final subtitle = request.subtitleStreamIndex;
     if (subtitle == -1) {
       tracks.remove('subtitle');
     } else if (subtitle != null) {
-      final combined = siloSubtitleIndexByCombined(
-        session.plan,
-        session.mediaSource,
-      ).entries.where((e) => e.value == subtitle).map((e) => e.key);
-      if (combined.isNotEmpty) {
+      final combined = newSubtitle ?? _planSubtitle(session, subtitle);
+      if (combined != null) {
         tracks['subtitle'] = {
-          'id': 'file:$fileId:subtitle:${combined.first}',
-          'index': combined.first,
+          'id': 'file:$fileId:subtitle:$combined',
+          'index': combined,
         };
       }
     }
     return tracks;
+  }
+
+  /// Silo's combined index of subtitle [index] in the session's plan.
+  static int? _planSubtitle(SiloPlaybackSession session, int index) =>
+      siloSubtitleIndexByCombined(session.plan, session.mediaSource).entries
+          .where((e) => e.value == index)
+          .map((e) => e.key)
+          .firstOrNull;
+
+  /// Silo's combined index of the subtitle [request] picks when it was
+  /// downloaded while [session] plays, so its plan doesn't list it yet.
+  Future<int?> _newSubtitle(
+    SiloPlaybackSession session,
+    ReplanRequest request,
+  ) async {
+    final index = request.subtitleStreamIndex;
+    if (request.reason != ReplanReason.trackChange ||
+        index == null ||
+        index < 0 ||
+        _planSubtitle(session, index) != null) {
+      return null;
+    }
+    final fileId = siloIdOf(session.mediaSource?['Id']);
+    final at = index - siloNextStreamIndex(session.mediaSource);
+    if (fileId == null ||
+        at < 0 ||
+        fileId != siloIdOf(session.plan['effective_media_file_id'])) {
+      return null;
+    }
+    final stored = await _silo.itemsApi.storedSubtitles(fileId);
+    return at < stored.length
+        ? siloSubtitleOrder(session.mediaSource).length + at
+        : null;
   }
 
   /// The plan's `selected_tracks`, byte for byte: a seek is checked against
@@ -673,11 +713,14 @@ class _SiloFile {
 
   final String fileId;
 
-  /// Whether the viewer picked this version: it isn't the item's default,
-  /// and the item has others. Moonfin passes the version it last
-  /// played on every re-resolve too, which is the default unless Silo or
-  /// the viewer moved off it.
-  bool get explicit => sources.length > 1 && '${sources.first['Id']}' != fileId;
+  /// Whether Silo must play this version rather than another of the item:
+  /// the item has others, and the viewer [picked] it or it isn't the
+  /// default. Moonfin passes the version it last played on every
+  /// re-resolve too, so an id alone doesn't say the viewer chose the
+  /// default.
+  bool pinned({required bool picked}) =>
+      sources.length > 1 &&
+      (picked || '${sources.first['Id']}' != fileId);
 
   /// Its mapped `MediaSource`, when Moonfin has one.
   final Map<String, dynamic>? source;

@@ -745,6 +745,19 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       l10n.detailsScreenBackdrop,
       keywords: ['background images'],
     ),
+    if (!(GetIt.instance.isRegistered<MediaServerClient>() &&
+        GetIt.instance<MediaServerClient>().serverType == ServerType.plex)) ...[
+      details.leaf(
+        'pref_details_backdrop_shuffle',
+        l10n.shuffleBackdrops,
+        keywords: ['random', 'randomize', 'order', 'cycle', 'background'],
+      ),
+      details.leaf(
+        'pref_details_backdrop_interval_ms',
+        l10n.backdropDuration,
+        keywords: ['interval', 'timer', 'cycle', 'slideshow', 'seconds', 'background'],
+      ),
+    ],
     if (PlatformDetection.useMobileUi)
       details.leaf(
         'pref_details_backdrop_size',
@@ -762,6 +775,12 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       l10n.showTechnicalDetails,
       subtitle: l10n.showTechnicalDetailsSubtitle,
       keywords: ['codec', 'bitrate info'],
+    ),
+    details.leaf(
+      'pref_detail_original_title_mode',
+      l10n.showOriginalTitle,
+      subtitle: l10n.showOriginalTitleDetailsDescription,
+      keywords: ['original title', 'localized', 'foreign', 'language'],
     ),
     details.leaf(
       'pref_detail_show_full_date',
@@ -1064,20 +1083,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       'modern rows',
       'carousel',
     ]),
-    if (!PlatformDetection.useMobileUi) ...[
+    if (!PlatformDetection.useMobileUi)
       home.leaf(
         'pref_modern_card_transition_speed',
         l10n.modernCardsTransitionSpeed,
         subtitle: l10n.modernCardsTransitionSpeedSubtitle,
         keywords: ['cards', 'modern', 'expansion', 'speed', 'animation'],
       ),
-      home.leaf(
-        'pref_delay_card_expansion_on_rapid_scroll',
-        l10n.delayCardExpansionOnRapidScroll,
-        subtitle: l10n.delayCardExpansionOnRapidScrollSubtitle,
-        keywords: ['debounce', 'rapid scroll', 'modern cards', 'expansion', 'delay'],
-      ),
-    ],
     home.leaf(
       'pref_enable_series_thumbnails',
       l10n.seriesThumbnails,
@@ -1425,6 +1437,12 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       keywords: ['card text', 'names'],
     ),
     libraries.leaf(
+      'pref_library_original_title_mode',
+      l10n.showOriginalTitle,
+      subtitle: l10n.showOriginalTitleLibraryDescription,
+      keywords: ['original title', 'localized', 'foreign', 'language'],
+    ),
+    libraries.leaf(
       'pref_hide_backdrops_in_libraries',
       l10n.libraryBackdrops,
       keywords: ['background images', 'browsing'],
@@ -1490,6 +1508,15 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       subtitle: l10n.mediaBarNewMovieDetailDescription,
       keywords: ['tagline', 'slogan', 'new movie'],
     ),
+    // Shown only when the bar can hold series, as on the screen.
+    if (prefs.get(UserPreferences.mediaBarContentType) !=
+        UserPreferences.mediaBarContentTypeMovies)
+      mediaBar.leaf(
+        'mediaBarFollowedFirst',
+        l10n.mediaBarFollowedFirst,
+        subtitle: l10n.mediaBarFollowedFirstDescription,
+        keywords: ['started', 'favorite', 'watching', 'series'],
+      ),
     if (!PlatformDetection.useMobileUi)
       mediaBar.leaf(
         'mediaBarRowPeek',
@@ -1498,6 +1525,20 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         keywords: ['peek', 'first row'],
       ),
     mediaBar.leaf('mediaBarItemCount', l10n.itemCount),
+    mediaBar.leaf(
+      'mediaBarSortOrder',
+      l10n.mediaBarSortOrder,
+      subtitle: l10n.mediaBarSortOrderDescription,
+      keywords: [
+        'sort',
+        'order',
+        'random',
+        'date added',
+        'release date',
+        'newest',
+        'oldest',
+      ],
+    ),
     mediaBar.leaf(
       'mediaBarEnableAdditionalRatings',
       l10n.additionalRatings,
@@ -1962,7 +2003,7 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     audio.leaf(
       'pref_prefer_default_audio_track',
       l10n.preferDefaultAudioTrack,
-      subtitle: l10n.preferDefaultAudioTrackDescription,
+      subtitle: l10n.preferFileDefaultAudioTrackDescription,
     ),
     audio.leaf(
       'pref_prefer_audio_description',
@@ -2019,6 +2060,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
           l10n.binauralHeadphones,
           subtitle: l10n.binauralHeadphonesSubtitle,
           keywords: ['spatial', 'surround', '3d', 'airpods'],
+        ),
+      if (PlatformDetection.isAppleTV)
+        audio.leaf(
+          'atmos_speaker_layout',
+          l10n.atmosSpeakerLayout,
+          subtitle: l10n.atmosSpeakerLayoutDescription,
+          keywords: ['atmos', 'dolby', 'height', 'speakers', 'av1'],
         ),
       audio.leaf(
         'pref_max_audio_channels',

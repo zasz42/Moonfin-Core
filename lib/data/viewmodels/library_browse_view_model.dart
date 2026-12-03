@@ -12,6 +12,7 @@ import '../../preference/user_preferences.dart';
 import '../../util/accent_folding.dart';
 import '../../util/network_errors.dart';
 import '../../util/parental_rating_severity.dart';
+import '../../util/trace.dart';
 import '../models/aggregated_item.dart';
 import '../services/better_posters_service.dart';
 import '../utils/blocked_ratings.dart';
@@ -99,11 +100,11 @@ class LibraryBrowseViewModel extends ChangeNotifier {
   // are only wanted for the focused one, and resolveTmdbId fetches that id on
   // its own behind a cache, so the grid doesn't carry ProviderIds.
   static const _browseFields =
-      'PrimaryImageAspectRatio,SortName,Type,IsFolder,UserData,CommunityRating,OfficialRating,RunTimeTicks,ProductionYear,ImageTags,BackdropImageTags,ParentBackdropItemId,ParentBackdropImageTags,ParentThumbItemId,ParentThumbImageTag,SeriesId,SeriesPrimaryImageTag,Album,AlbumId,AlbumArtist,Artists,Genres,Studios,ProviderIds';
+      'PrimaryImageAspectRatio,SortName,OriginalTitle,Type,IsFolder,UserData,CommunityRating,OfficialRating,RunTimeTicks,ProductionYear,ImageTags,BackdropImageTags,ParentBackdropItemId,ParentBackdropImageTags,ParentThumbItemId,ParentThumbImageTag,SeriesId,SeriesPrimaryImageTag,Album,AlbumId,AlbumArtist,Artists,Genres,Studios,ProviderIds';
   // A merged browse folds copies on the provider ids, orders the servers' pages
   // by the dates the sort reads and searches the original titles.
   static const _mergedBrowseFields =
-      '$_browseFields,DateCreated,DateLastMediaAdded,OriginalTitle';
+      '$_browseFields,DateCreated,DateLastMediaAdded';
   // Cap image tags to one per type (server returns all by default)
   static const _imageTypes = 'Primary,Backdrop,Thumb,Banner';
   static const _imageTypeLimit = 1;
@@ -654,7 +655,9 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     return load();
   }
 
-  Future<void> load() async {
+  Future<void> load() => traceAsync('mf.library.load', _load);
+
+  Future<void> _load() async {
     // Any page walk still running belongs to the list we are about to drop.
     _pageWalkGeneration++;
     final generation = ++_listGeneration;
@@ -872,10 +875,13 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     final previouslyFetched = _fetchedCount;
     final generation = _listGeneration;
     try {
-      await _fetchPage(
-        _fetchedCount,
-        generation: generation,
-        pageSizeOverride: pageSizeOverride,
+      await traceAsync(
+        'mf.library.loadMore',
+        () => _fetchPage(
+          _fetchedCount,
+          generation: generation,
+          pageSizeOverride: pageSizeOverride,
+        ),
       );
       // Stop on a page the server had nothing left for, not on one that only
       // repeated what is already shown, which a random sort does by chance.

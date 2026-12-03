@@ -68,6 +68,8 @@ import '../../../util/artwork_request_size.dart';
 import '../../../util/device_performance.dart';
 import '../../../util/platform_detection.dart';
 import '../../../util/server_url.dart';
+import '../../../util/trace.dart';
+import '../../../util/wheel_scroll_controller.dart';
 import '../../navigation/app_router.dart';
 import '../../navigation/destinations.dart';
 import '../../../data/models/media_bar_state.dart';
@@ -219,6 +221,7 @@ class _HomeShellState extends State<_HomeShell>
   String _lastHiddenNU = '{}';
   String _lastBlockedParentalRatings = '';
   bool _lastSeerrAvailable = false;
+  bool _lastPluginAvailable = false;
   bool _themeMusicRegistered = false;
   String? _lastObservedPath;
   ModalRoute<dynamic>? _observedRoute;
@@ -236,6 +239,10 @@ class _HomeShellState extends State<_HomeShell>
 
   static const _selectionDelay = Duration(milliseconds: 150);
   static const _backdropDelay = Duration(milliseconds: 200);
+  // After a short time away only the resume, next up and On Now rows are
+  // likely to have changed. A longer one can add items to every row.
+  static const _fullRefreshAfterAway = Duration(minutes: 10);
+  DateTime? _awaySince;
 
   @override
   void initState() {
@@ -268,6 +275,7 @@ class _HomeShellState extends State<_HomeShell>
       UserPreferences.blockedParentalRatings,
     );
     _lastSeerrAvailable = _pluginSyncService.seerrAvailable;
+    _lastPluginAvailable = _pluginSyncService.pluginAvailable;
     _lastMergeRadarrSonarrCalendars = _userPrefs.get(UserPreferences.mergeRadarrSonarrCalendars);
     _lastRadarrCalendarShowCinema = _userPrefs.get(UserPreferences.radarrCalendarShowCinema);
     _lastRadarrCalendarShowDigital = _userPrefs.get(UserPreferences.radarrCalendarShowDigital);
@@ -378,8 +386,13 @@ class _HomeShellState extends State<_HomeShell>
   void _onPluginSyncChanged() {
     if (!mounted) return;
     final seerrAvailable = _pluginSyncService.seerrAvailable;
-    if (seerrAvailable == _lastSeerrAvailable) return;
+    final pluginAvailable = _pluginSyncService.pluginAvailable;
+    if (seerrAvailable == _lastSeerrAvailable &&
+        pluginAvailable == _lastPluginAvailable) {
+      return;
+    }
     _lastSeerrAvailable = seerrAvailable;
+    _lastPluginAvailable = pluginAvailable;
     _viewModel.refresh(newSectionsOnly: true);
   }
 
@@ -390,9 +403,17 @@ class _HomeShellState extends State<_HomeShell>
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _partyRooms?.setForeground(false);
+      _awaySince ??= DateTime.now();
     }
     if (state == AppLifecycleState.resumed) {
-      _viewModel.refresh(preserveExisting: true);
+      final awaySince = _awaySince;
+      _awaySince = null;
+      if (awaySince != null &&
+          DateTime.now().difference(awaySince) >= _fullRefreshAfterAway) {
+        _viewModel.refresh(preserveExisting: true);
+      } else {
+        _viewModel.refreshResumeAndNextUp();
+      }
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden ||
         (state == AppLifecycleState.inactive &&
@@ -773,7 +794,7 @@ class _ContentRowsState extends State<_ContentRows>
   static const Duration _focusedRowSpacingDuration = Duration(
     milliseconds: 200,
   );
-  final _scrollController = ScrollController();
+  final _scrollController = WheelScrollController();
   final _mediaBarFocusNode = FocusNode(debugLabel: 'home_media_bar_focus');
   // Holds focus while Back scrolls up to a top row that isn't built yet.
   // Focusable only for that, so the scope's focus history never falls back to
@@ -950,6 +971,7 @@ class _ContentRowsState extends State<_ContentRows>
     _chromeAudioActiveNotifier,
     _screensaverVisible,
     _mediaBarFocusNode,
+    _activePreviewKeyNotifier,
   ]);
 
   double get _scrollOffset => _scrollOffsetNotifier.value;
@@ -1360,10 +1382,12 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   void _onViewModelChanged() {
-    _invalidateStaticRowHeightCache();
-    _updateOffsets();
-    _clearSelectionOnceEmpty();
-    if (mounted) setState(() {});
+    traceSync('mf.home.rowsChanged', () {
+      _invalidateStaticRowHeightCache();
+      _updateOffsets();
+      _clearSelectionOnceEmpty();
+      if (mounted) setState(() {});
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _checkAllRowsFillViewport();
@@ -3441,9 +3465,11 @@ class _ContentRowsState extends State<_ContentRows>
       curve: _CurveFrom(_focusHandoffCurve, skipped),
       vsync: position.context.vsync,
     );
+    final trace = traceStart('mf.home.rowMove');
     position.beginActivity(activity);
     final move = ++_rowMoveSerial;
     activity.done.whenComplete(() {
+      trace?.finish();
       // A newer move took over and keeps the anchor.
       if (move != _rowMoveSerial) return;
       // The move's last step is still being drawn, so the rows it held back
@@ -3454,9 +3480,12 @@ class _ContentRowsState extends State<_ContentRows>
         _rowMoveCacheExtent = null;
         final viewport = _rowsViewport;
         if (viewport != null && viewport.attached) {
-          viewport.scrollCacheExtent = ScrollCacheExtent.pixels(
-            _rowsRestingCacheExtent,
-          );
+          // Marks where the rows held back during the move are let in.
+          traceSync('mf.home.cacheRestore', () {
+            viewport.scrollCacheExtent = ScrollCacheExtent.pixels(
+              _rowsRestingCacheExtent,
+            );
+          });
         }
       });
     });
@@ -3629,12 +3658,16 @@ class _ContentRowsState extends State<_ContentRows>
     if (rowIndex == null || rowIndex < 0 || rowIndex >= rows.length) return;
     _returnScrollRowId = rows[rowIndex].id;
     // A scroll still running hasn't reached the row's resting place, so the
-    // return falls back to that instead.
+    // return falls back to that instead. A wheel glide already knows where it
+    // will stop.
+    final glideTarget = _scrollController.glideTarget;
     if (_scrollController.hasClients &&
-        !_scrollController.position.isScrollingNotifier.value &&
+        (glideTarget != null ||
+            !_scrollController.position.isScrollingNotifier.value) &&
         rowIndex < _rowTopOffsets.length) {
       _returnScrollRowShift =
-          _scrollController.offset - _rowTopOffsets[rowIndex];
+          (glideTarget ?? _scrollController.offset) -
+          _rowTopOffsets[rowIndex];
     }
   }
 
@@ -4212,7 +4245,11 @@ class _ContentRowsState extends State<_ContentRows>
 
     _scrollIdleTimer?.cancel();
     _scrollIdleTimer = Timer(
-      Duration(milliseconds: isMouseScroll ? 1000 : 250),
+      Duration(
+        milliseconds: isMouseScroll || _scrollController.glideTarget != null
+            ? 1000
+            : 250,
+      ),
       () {
         if (!mounted) return;
         _isActivelyScrolling = false;
@@ -6187,15 +6224,6 @@ class _ContentRowsState extends State<_ContentRows>
           widget.onItemSelected(item);
           if (isCarousel) _carouselIndex(row.id).value = index;
           if (phoneKeyboard) _setGrownV2Row(row.id);
-          if (isRowsV2) {
-            final previewKey = _previewKeyFor(item, rowIndex);
-            final delayExpansion =
-                prefs.get(UserPreferences.delayCardExpansionOnRapidScroll);
-            _v2Expansion.settle(
-              previewKey,
-              delayExpansion: delayExpansion && !PlatformDetection.useMobileUi,
-            );
-          }
           if (isRowsV2 && !row.isAudio && !isModernMyMediaStatic) {
             _primeV2FocusedRatings(item);
             _prefetchV2FocusNeighbors(
@@ -6279,8 +6307,6 @@ class _ContentRowsState extends State<_ContentRows>
           final previewKey = _previewKeyFor(item, rowIndex);
           final isV2MobileTouch = isRowsV2 && PlatformDetection.useMobileUi &&
               InputModeTracker.of(ctx) == InputMode.pointer;
-          final delayExpansion =
-              prefs.get(UserPreferences.delayCardExpansionOnRapidScroll);
           // How far the card has grown, from 0 to 1, and whether it shows as
           // focused. Without a glide a card is only ever all or nothing.
           Widget buildCard(BuildContext ctx, double v2Open, bool v2Highlighted) {
@@ -6737,8 +6763,6 @@ class _ContentRowsState extends State<_ContentRows>
                     previewKey,
                     isFocused: isFocused,
                     isTouch: isV2MobileTouch,
-                    delayExpansion:
-                        delayExpansion && !PlatformDetection.useMobileUi,
                   )
                 : isFocused,
             builder: (ctx, effectiveV2Focused) =>

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' show Random;
 import 'dart:ui' show ImageFilter;
 import 'package:collection/collection.dart';
+import '../../../widgets/baked_gradient.dart';
 import '../../../widgets/offline_aware_image.dart';
 import '../../../widgets/anime_marker_badge.dart';
 import '../../../widgets/separated_wrap.dart';
@@ -34,7 +35,9 @@ import '../../../../util/item_watch_state.dart';
 import '../../../../util/media_source_summary.dart';
 import '../../../../util/overview_text.dart';
 import '../../../../util/playback_time_label.dart';
+import '../../../../util/wheel_scroll_controller.dart';
 import '../../../../util/platform_detection.dart';
+import '../../../../util/original_title.dart';
 import '../../../../util/focus/dpad_keys.dart';
 import '../../../../util/focus/focus_scroll.dart';
 import '../../../navigation/destinations.dart';
@@ -299,7 +302,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
       () => FocusNode(debugLabel: 'modernCollectionRow_$colId'),
     );
   }
-  late final ScrollController _scrollController = ScrollController();
+  late final ScrollController _scrollController = WheelScrollController();
 
   // The scroll extent the last collection page was asked for at. A page landing
   // grows the extent, so holding the previous one stops the notifications that
@@ -372,6 +375,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
       final effectiveAudio = highlightedAudioIndex(
         audioStreams: audioStreams,
         seriesId: item.seriesId,
+        originalLanguage: item.originalLanguage,
         selectedIndex: _vm.selectedAudioIndex,
         activePlaybackIndex: isPlayingThisItem ? manager.audioStreamIndex : null,
       );
@@ -3086,6 +3090,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
     final activeAudioIndex = highlightedAudioIndex(
       audioStreams: audioStreams,
       seriesId: item.seriesId,
+      originalLanguage: item.originalLanguage,
       selectedIndex: _vm.selectedAudioIndex,
       activePlaybackIndex: isPlayingThisItem ? manager.audioStreamIndex : null,
     );
@@ -4333,7 +4338,11 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
               : item.albumArtist
           : item.name;
 
-      final itemName = series?.name ?? item.name;
+      final origSubtitle = detailOriginalTitleLine(
+        widget.prefs,
+        series ?? item,
+        hasLogo: false,
+      );
 
       final playlistInfo = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4344,7 +4353,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
               maxWidth: _landscape ? 600 : (MediaQuery.sizeOf(context).width - 40),
             ),
             child: MarqueeText(
-              text: itemName,
+              text: detailHeading(widget.prefs, series ?? item),
               style: textTheme.displaySmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: _titleColor,
@@ -4352,6 +4361,18 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
               ) ?? const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 28),
             ),
           ),
+          if (origSubtitle != null) ...[
+            const SizedBox(height: 4),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: _landscape ? 600 : (MediaQuery.sizeOf(context).width - 40),
+              ),
+              child: OriginalTitleSubtitle(
+                text: origSubtitle,
+                fontSize: _landscape ? 16 : 14,
+              ),
+            ),
+          ],
           if (authorOrArtistName != null && authorOrArtistName.trim().isNotEmpty) ...[
             const SizedBox(height: 6),
             Focus(
@@ -4616,6 +4637,15 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
                 ),
               ),
             ),
+            if (detailOriginalTitleLine(widget.prefs, item, hasLogo: true)
+                case final origSubtitle?)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 2),
+                child: OriginalTitleSubtitle(
+                  text: origSubtitle,
+                  fontSize: _landscape ? 16 : 14,
+                ),
+              ),
           ] else ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -4623,7 +4653,7 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
               children: [
                 Flexible(
                   child: Text(
-                    item.name,
+                    detailHeading(widget.prefs, item),
                     style: (_landscape
                             ? textTheme.displaySmall
                             : textTheme.headlineMedium)
@@ -4633,6 +4663,15 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
                 ..._versionBadge(item, selectedSource, textTheme),
               ],
             ),
+            if (detailOriginalTitleLine(widget.prefs, item, hasLogo: false)
+                case final origSubtitle?)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: OriginalTitleSubtitle(
+                  text: origSubtitle,
+                  fontSize: _landscape ? 16 : 14,
+                ),
+              ),
           ],
           const SizedBox(height: 6),
           _metadataRow(context, item, selectedSource),
@@ -5169,64 +5208,56 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
           ),
         ],
         if (landscape) ...[
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                colors: [
-                  base.withValues(alpha: gradientScale),
-                  base.withValues(alpha: 0.90 * gradientScale),
-                  base.withValues(alpha: 0.45 * gradientScale),
-                  base.withValues(alpha: 0.0),
-                ],
-                stops: const [0.0, 0.35, 0.60, 0.85],
-              ),
+          BakedGradient(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                base.withValues(alpha: gradientScale),
+                base.withValues(alpha: 0.90 * gradientScale),
+                base.withValues(alpha: 0.45 * gradientScale),
+                base.withValues(alpha: 0.0),
+              ],
+              stops: const [0.0, 0.35, 0.60, 0.85],
             ),
           ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-                colors: [
-                  base.withValues(alpha: gradientScale),
-                  base.withValues(alpha: 0.80 * gradientScale),
-                  base.withValues(alpha: 0.0),
-                ],
-                stops: const [0.0, 0.45, 0.80],
-              ),
+          BakedGradient(
+            gradient: LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              colors: [
+                base.withValues(alpha: gradientScale),
+                base.withValues(alpha: 0.80 * gradientScale),
+                base.withValues(alpha: 0.0),
+              ],
+              stops: const [0.0, 0.45, 0.80],
             ),
           ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment.center,
-                radius: 1.05,
-                colors: [
-                  base.withValues(alpha: 0.0),
-                  base.withValues(alpha: 0.0),
-                  base.withValues(alpha: 0.32 * gradientScale),
-                ],
-                stops: const [0.0, 0.7, 1.0],
-              ),
+          BakedGradient(
+            gradient: RadialGradient(
+              center: Alignment.center,
+              radius: 1.05,
+              colors: [
+                base.withValues(alpha: 0.0),
+                base.withValues(alpha: 0.0),
+                base.withValues(alpha: 0.32 * gradientScale),
+              ],
+              stops: const [0.0, 0.7, 1.0],
             ),
           ),
         ] else
           // Never reaches full opacity, so the image carries all the way down
           // rather than stopping partway.
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  base.withValues(alpha: 0.15 * gradientScale),
-                  base.withValues(alpha: 0.45 * gradientScale),
-                  base.withValues(alpha: 0.85 * gradientScale),
-                ],
-                stops: const [0.0, 0.55, 1.0],
-              ),
+          BakedGradient(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                base.withValues(alpha: 0.15 * gradientScale),
+                base.withValues(alpha: 0.45 * gradientScale),
+                base.withValues(alpha: 0.85 * gradientScale),
+              ],
+              stops: const [0.0, 0.55, 1.0],
             ),
           ),
       ],
@@ -5461,6 +5492,11 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
                     ],
                   ),
                 ),
+                if (detailOriginalTitleLine(widget.prefs, item, hasLogo: true)
+                    case final origSubtitle?) ...[
+                  const SizedBox(height: 4),
+                  OriginalTitleSubtitle(text: origSubtitle),
+                ],
                 const SizedBox(height: 6),
               ] else ...[
                 Row(
@@ -5469,13 +5505,18 @@ class _ModernDetailContentState extends State<ModernDetailContent> {
                   children: [
                     Flexible(
                       child: Text(
-                        item.name,
+                        detailHeading(widget.prefs, item),
                         style: textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: _titleColor),
                       ),
                     ),
                     ..._versionBadge(item, selectedSource, textTheme),
                   ],
                 ),
+                if (detailOriginalTitleLine(widget.prefs, item, hasLogo: false)
+                    case final origSubtitle?) ...[
+                  const SizedBox(height: 4),
+                  OriginalTitleSubtitle(text: origSubtitle),
+                ],
                 const SizedBox(height: 6),
               ],
               _metadataRow(context, item, selectedSource),

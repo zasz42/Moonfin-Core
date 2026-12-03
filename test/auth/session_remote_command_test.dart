@@ -221,6 +221,7 @@ class _RecordingManager extends Fake implements PlaybackManager {
     int? audioStreamIndex,
     int? subtitleStreamIndex,
     String? mediaSourceId,
+    bool pinMediaSource = false,
     bool audioSelectionExplicit = false,
     bool subtitleSelectionExplicit = false,
     bool enableDirectPlay = true,
@@ -522,6 +523,45 @@ void main() {
     expect(backend.navigation, ['movedown', 'select', 'back']);
     expect(manager.calls, isEmpty);
     expect(backend.dismissed, isFalse);
+  });
+
+  testWidgets('with the native player suspended for the Live TV guide, '
+      'navigation drives the Flutter screen on top', (tester) async {
+    PlatformDetection.setTvMode(true);
+    final backend = _NativeApplePlayerBackend()..suspended = true;
+    manager.backend = backend;
+    final first = FocusNode();
+    final second = FocusNode();
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    var selected = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Row(
+          children: [
+            TextButton(
+              focusNode: first,
+              autofocus: true,
+              onPressed: () {},
+              child: const Text('First'),
+            ),
+            TextButton(
+              focusNode: second,
+              onPressed: () => selected++,
+              child: const Text('Second'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    await sendGeneral('MoveRight');
+    await tester.pump();
+    expect(second.hasFocus, isTrue);
+    await sendGeneral('Select');
+    await tester.pump();
+    expect(selected, 1);
+    expect(backend.navigation, isEmpty);
   });
 
   test('Home stops playback and dismisses its native presentation', () async {
