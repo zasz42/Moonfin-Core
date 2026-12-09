@@ -440,7 +440,7 @@ void main() {
     expect(find.text('English TrueHD 7.1'), findsOneWidget);
   });
 
-  testWidgets('a TV draws its toolbar with every action button on screen', (
+  testWidgets('a TV draws its toolbar with All picked, six at most', (
     tester,
   ) async {
     await prefs.set(UserPreferences.detailButtonsMaxVisible, -1);
@@ -449,6 +449,19 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(DetailActionButtons), findsOneWidget);
+    expect(
+      tester
+          .widget<DetailActionButtons>(find.byType(DetailActionButtons))
+          .maxVisibleButtonsOverride,
+      6,
+    );
+    // All's own row scrolls sideways instead of folding into More.
+    expect(
+      find.byWidgetPredicate(
+        (w) => '${w.runtimeType}' == '_HorizontalActionRow',
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('up from the toolbar enters the tab, down from it reaches the '
@@ -505,6 +518,22 @@ void main() {
     await tester.tap(find.text('Details'));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Movie (2024) - 4K.mkv'), findsOneWidget);
+  });
+
+  testWidgets("the Details tab shows the picked version's runtime", (
+    tester,
+  ) async {
+    const ticksPerMinute = 60 * 1000 * 1000 * 10;
+    final data = movieWithTracks();
+    data['RunTimeTicks'] = 100 * ticksPerMinute;
+    (data['MediaSources'] as List).first['RunTimeTicks'] = 115 * ticksPerMinute;
+    await pumpContent(tester, viewModel('Movie', data: data));
+    await tester.pump();
+
+    await tester.tap(find.text('Details'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('1h 40m'), findsNothing);
+    expect(find.text('1h 55m'), findsWidgets);
   });
 
   testWidgets('a phone gets the sheet with its tabs across the top', (

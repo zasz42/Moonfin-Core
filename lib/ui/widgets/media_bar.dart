@@ -19,7 +19,6 @@ import 'package:playback_core/playback_core.dart';
 import 'package:playback_emby/playback_emby.dart';
 import 'package:playback_jellyfin/playback_jellyfin.dart';
 import 'package:playback_plex/playback_plex.dart';
-import 'package:playback_audiobookshelf/playback_audiobookshelf.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../data/models/media_bar_slide_item.dart';
@@ -176,9 +175,7 @@ class _MediaBarState extends State<MediaBar>
   bool _readyHooksAppliedForCurrentLoad = false;
 
   DateTime? _keyDownTime;
-  DateTime? _lastFocusReceivedAt;
   static const _keyLongPressThreshold = Duration(milliseconds: 500);
-  static const _focusActivationGuardDuration = Duration(milliseconds: 350);
 
   Player? _trailerPlayer;
   VideoController? _trailerController;
@@ -939,10 +936,8 @@ class _MediaBarState extends State<MediaBar>
     }
   }
 
-  void _handleFocusChange(bool focused) {
-    if (focused) {
-      _lastFocusReceivedAt = DateTime.now();
-    }
+  void _handleFocusChange(bool _) {
+    _keyDownTime = null;
   }
 
   bool _isBookshelfMode() {
@@ -1864,7 +1859,6 @@ class _MediaBarState extends State<MediaBar>
       ServerType.emby => EmbyPlugin(client).createStreamResolver(),
       ServerType.plex => PlexMediaStreamResolver(client),
       ServerType.silo => siloPluginFor(client).createStreamResolver(),
-      ServerType.audiobookshelf => AbsMediaStreamResolver(client),
     };
   }
 
@@ -2487,20 +2481,14 @@ class _MediaBarState extends State<MediaBar>
         : _makdButton.clamp(0, buttons.length - 1);
 
     if (key == LogicalKeyboardKey.select || key == LogicalKeyboardKey.enter) {
-      if (event is KeyDownEvent || event is KeyRepeatEvent) {
-        _keyDownTime ??= DateTime.now();
+      if (event is KeyDownEvent) {
+        _keyDownTime = DateTime.now();
         return KeyEventResult.handled;
       }
       if (event is KeyUpEvent) {
         final downTime = _keyDownTime;
         _keyDownTime = null;
-        final focusedAt = _lastFocusReceivedAt;
-        if (downTime == null &&
-            focusedAt != null &&
-            DateTime.now().difference(focusedAt) <
-                _focusActivationGuardDuration) {
-          return KeyEventResult.handled;
-        }
+        if (downTime == null) return KeyEventResult.handled;
         if (item != null) {
           _pressMakdButton(context, items, item, buttons[index]);
         }
@@ -2922,27 +2910,16 @@ class _MediaBarState extends State<MediaBar>
 
     if (key == LogicalKeyboardKey.select || key == LogicalKeyboardKey.enter) {
       if (event is KeyDownEvent) {
-        _keyDownTime ??= DateTime.now();
-        return KeyEventResult.handled;
-      }
-      if (event is KeyRepeatEvent) {
-        _keyDownTime ??= DateTime.now();
+        _keyDownTime = DateTime.now();
         return KeyEventResult.handled;
       }
       if (event is KeyUpEvent) {
-        final now = DateTime.now();
         final downTime = _keyDownTime;
         _keyDownTime = null;
-        final focusedAt = _lastFocusReceivedAt;
-        final shouldSuppressBleedThrough =
-            downTime == null &&
-            focusedAt != null &&
-            now.difference(focusedAt) < _focusActivationGuardDuration;
-        if (shouldSuppressBleedThrough) {
-          return KeyEventResult.handled;
-        }
-        if (downTime != null &&
-            now.difference(downTime) >= _keyLongPressThreshold) {
+        // A press that started elsewhere, like a menu that just handed focus
+        // here, isn't ours to finish.
+        if (downTime == null) return KeyEventResult.handled;
+        if (DateTime.now().difference(downTime) >= _keyLongPressThreshold) {
           if (_isBookshelfMode()) {
             _playFromBookshelf(context, items);
           } else if (_isGalleryMode()) {
@@ -2953,7 +2930,6 @@ class _MediaBarState extends State<MediaBar>
         } else {
           _navigateToItem(context, items);
         }
-        return KeyEventResult.handled;
       }
       return KeyEventResult.handled;
     }

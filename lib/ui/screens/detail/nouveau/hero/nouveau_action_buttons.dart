@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../../util/focus/key_event_utils.dart';
 import '../../../../../util/platform_detection.dart';
 import '../../../../widgets/marquee_text.dart';
 import '../../../../widgets/overlay_sheet.dart';
@@ -618,7 +619,15 @@ class _NouveauPrimaryButtonState extends State<_NouveauPrimaryButton> {
   bool _focused = false;
   bool _hovered = false;
 
+  final _selectKeyHandler = LongPressSelectKeyHandler();
+
   bool get _highlighted => _focused || _hovered;
+
+  @override
+  void dispose() {
+    _selectKeyHandler.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -660,6 +669,15 @@ class _NouveauPrimaryButtonState extends State<_NouveauPrimaryButton> {
         }
       },
       onKeyEvent: (_, event) {
+        if (action.onLongPress case final onLongPress?) {
+          final result = _selectKeyHandler.handleKeyEvent(
+            event,
+            onTap: action.onPressed,
+            onLongPress: onLongPress,
+          );
+          if (result != KeyEventResult.ignored) return result;
+        }
+
         if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
           return KeyEventResult.ignored;
         }
@@ -811,12 +829,14 @@ class _NouveauPrimaryButtonState extends State<_NouveauPrimaryButton> {
                         ),
                         SizedBox(width: phone ? 10 : 12.0 * scale),
                         // The pill is width capped, so a long label scrolls
-                        // while focused instead of losing its end. The phone
-                        // button is full width and never needs it.
+                        // through once when focused instead of losing its
+                        // end. The phone button is full width and never needs
+                        // it.
                         Flexible(
                           child: _highlighted && !phone
                               ? MarqueeText(
                                   text: action.label,
+                                  maxPasses: 1,
                                   style: labelStyle,
                                 )
                               : Text(
@@ -922,6 +942,7 @@ class _NouveauCircleActionButton extends StatefulWidget {
 class _NouveauCircleActionButtonState
     extends State<_NouveauCircleActionButton> {
   Timer? _tooltipTimer;
+  final _selectKeyHandler = LongPressSelectKeyHandler();
 
   bool _focused = false;
   bool _hovered = false;
@@ -1014,6 +1035,7 @@ class _NouveauCircleActionButtonState
   @override
   void dispose() {
     _tooltipTimer?.cancel();
+    _selectKeyHandler.dispose();
 
     super.dispose();
   }
@@ -1040,6 +1062,15 @@ class _NouveauCircleActionButtonState
             autofocus: action.autofocus,
             onFocusChange: _handleFocusChanged,
             onKeyEvent: (_, event) {
+              if (action.onLongPress case final onLongPress?) {
+                final result = _selectKeyHandler.handleKeyEvent(
+                  event,
+                  onTap: action.onPressed,
+                  onLongPress: onLongPress,
+                );
+                if (result != KeyEventResult.ignored) return result;
+              }
+
               if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
                 return KeyEventResult.ignored;
               }

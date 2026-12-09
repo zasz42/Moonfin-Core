@@ -43,6 +43,7 @@ import '../detail_page.dart';
 import '../item_detail_screen.dart';
 import '../play_item_on_screen.dart';
 import '../../../../util/original_title.dart';
+import '../detail_hold.dart';
 
 enum _Tab {
   overview,
@@ -194,6 +195,10 @@ class FrostDetailContent extends StatefulWidget {
 class _FrostDetailContentState extends State<FrostDetailContent>
     with DetailPage<FrostDetailContent> {
   _Tab _tab = _Tab.overview;
+
+  /// Set when the episodes come into view (the tab, or another season), so
+  /// the list is brought to the episode it starts on once its tiles exist.
+  bool _showStartEpisode = false;
   _Seg? _seg;
   int? _season;
   bool _overviewOpen = false;
@@ -242,7 +247,10 @@ class _FrostDetailContentState extends State<FrostDetailContent>
 
   void _selectTab(_Tab tab) {
     if (_tab == tab) return;
-    setState(() => _tab = tab);
+    setState(() {
+      _tab = tab;
+      _showStartEpisode = tab == _Tab.episodes;
+    });
     final type = _vm.item?.type;
     if (tab == _Tab.episodes &&
         !_vm.isSeerrOnly &&
@@ -271,6 +279,8 @@ class _FrostDetailContentState extends State<FrostDetailContent>
   void _goHome() {
     setState(() => _tab = _Tab.overview);
     widget.initialFocusNode?.requestFocus();
+    // Play may already hold focus, and then no focus change rechecks it.
+    _trackHome();
   }
 
   void _enter(FocusNode? node) {
@@ -486,6 +496,30 @@ class _FrostDetailContentState extends State<FrostDetailContent>
     return index < 0 ? 0 : index;
   }
 
+  /// Focus scrolls the list to a tile only once it lands there, so a mouse
+  /// or a touch would otherwise see wherever the list was left: it opens on
+  /// the start episode, or at the top of a season without it. Not on a
+  /// phone, whose tiles scroll with the page: that would take the tabs and
+  /// the season picker out of view.
+  void _scrollToStartEpisode(
+    List<AggregatedItem> episodes, {
+    required bool phone,
+  }) {
+    if (!_showStartEpisode || episodes.isEmpty) return;
+    _showStartEpisode = false;
+    if (phone) return;
+    final index = _startEpisode();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = _node(_Tab.episodes, index).context;
+      if (!mounted || context == null || !context.mounted) return;
+      if (index > 0) {
+        Scrollable.ensureVisible(context, alignment: 0.2);
+      } else {
+        Scrollable.maybeOf(context)?.position.jumpTo(0);
+      }
+    });
+  }
+
   List<_Poster> _libraryPosters(DetailSectionVisibility sections) {
     if (_vm.isSeerrOnly || !sections.shows(DetailSection.moreLikeThis)) {
       return const [];
@@ -594,7 +628,11 @@ class _FrostDetailContentState extends State<FrostDetailContent>
   ) {
     final locale = Localizations.localeOf(context).toString();
     final released = item.premiereDate;
-    final runtime = item.runtime;
+    final source = selectedMediaSourceForItem(
+      item,
+      widget.selectedMediaSourceId,
+    );
+    final runtime = detailRuntimeForItem(item, source, episodes: _vm.episodes);
     final crew = sections.shows(DetailSection.crew);
     final studios = sections.shows(DetailSection.studios)
         ? _names(item.studios)
@@ -605,8 +643,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       if (studios != null) _Row(l10n.studios, studios),
       if (released != null)
         _Row(l10n.releaseDateLabel, DateFormat.yMMMd(locale).format(released)),
-      if (runtime != null && runtime > Duration.zero)
-        _Row(l10n.runtimeLabel, formatRuntimeShort(runtime)),
+      if (runtime != null) _Row(l10n.runtimeLabel, formatRuntimeShort(runtime)),
       if (item.officialRating case final rating? when rating.isNotEmpty)
         _Row(l10n.detailMetadataParentalRating, rating),
       if (directors != null)
@@ -615,10 +652,6 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       if (item.genres.isNotEmpty) _Row(l10n.genres, item.genres.join(', ')),
     ];
 
-    final source = selectedMediaSourceForItem(
-      item,
-      widget.selectedMediaSourceId,
-    );
     final streams = source == null
         ? const <Map<String, dynamic>>[]
         : mediaSourceStreams(source);
@@ -848,6 +881,8 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       imageUrl: url,
       fit: BoxFit.cover,
       alignment: alignment,
+      sourceAspectRatio: 16 / 9,
+      priority: ImageFetchPriority.high,
       errorWidget: (_, _, _) => const SizedBox.shrink(),
     );
   }
@@ -893,6 +928,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       maxVisibleButtonsOverride: prefLimit > 0
           ? math.min(prefLimit + 1, cap)
           : cap,
+      capsAll: true,
       actionsExpanded: widget.actionsExpanded,
       onActionsExpandedChanged: widget.onActionsExpandedChanged,
       omitTrackButtons: true,
@@ -1058,9 +1094,11 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           navbarTop: navbarIsTop,
           child: MediaQuery.withClampedTextScaling(
             maxScaleFactor: 1.15,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [window, toolbar, tabBar],
+            child: DetailHold(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [window, toolbar, tabBar],
+              ),
             ),
           ),
         ),
@@ -1510,6 +1548,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
               item,
               widget.selectedMediaSourceId,
             ),
+            episodes: _vm.episodes,
             upcomingEpisode: _vm.upcomingEpisode,
             seerrStatus: _vm.isSeerrOnly ? null : seerrItemStatus(_vm),
           ),
@@ -1804,6 +1843,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       onPick: (index) => setState(() {
         _season = numbers[index];
         _memory.remove(_Tab.episodes);
+        _showStartEpisode = true;
       }),
       onDown: () => _node(_Tab.episodes, _startEpisode()).requestFocus(),
       phone: phone,
@@ -1812,6 +1852,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
 
   List<Widget> _episodeTiles({required bool phone, VoidCallback? upFromTop}) {
     final episodes = _episodes;
+    _scrollToStartEpisode(episodes, phone: phone);
     return [
       for (final (index, episode) in episodes.indexed)
         _episodeTile(
@@ -2670,6 +2711,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
                 item,
                 widget.selectedMediaSourceId,
               ),
+              episodes: _vm.episodes,
               upcomingEpisode: _vm.upcomingEpisode,
               seerrStatus: _vm.isSeerrOnly ? null : seerrItemStatus(_vm),
             ),

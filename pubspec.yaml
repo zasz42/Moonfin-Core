@@ -37,6 +37,8 @@ dependencies:
 
   # Local Storage
   shared_preferences: ^2.5.5
+  # Direct because the theme preview swaps in its in-memory store.
+  shared_preferences_platform_interface: ^2.4.1
   flutter_secure_storage: ^10.0.0
   path: ^1.9.1
   path_provider: ^2.1.5
@@ -133,8 +135,6 @@ dependencies:
     path: packages/server_plex
   server_silo:
     path: packages/server_silo
-  server_audiobookshelf:
-    path: packages/server_audiobookshelf
   playback_core:
     path: packages/playback_core
   playback_jellyfin:
@@ -145,8 +145,6 @@ dependencies:
     path: packages/playback_plex
   playback_silo:
     path: packages/playback_silo
-  playback_audiobookshelf:
-    path: packages/playback_audiobookshelf
   moonfin_design:
     path: packages/design
   jellyfin_preference:
@@ -306,6 +304,7 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/icons/ratings/
+    - assets/icons/app_icons/
     # Country flags for poster labels, from flag-icons (MIT, see the LICENSE beside them).
     - assets/icons/flags/
     - assets/icons/social/

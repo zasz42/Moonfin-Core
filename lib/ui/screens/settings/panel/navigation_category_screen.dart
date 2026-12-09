@@ -33,7 +33,7 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
   List<BottomNavTab> _barTabs(UserPreferences prefs) =>
       BottomNavTabGates.fromPreferences(
         prefs,
-        seerrAvailable: _syncService.seerrAvailable,
+        seerrAvailable: _syncService.seerrEntryAvailable,
         calendarAvailable: _syncService.calendarAvailable,
       ).resolvePins(prefs.get(UserPreferences.bottomNavbarTabs));
 
@@ -205,7 +205,7 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
                     preference: UserPreferences.showShuffleButton,
                     title: l10n.showShuffleButton,
                     subtitle: l10n.settingsShowShuffleButtonInNavigation,
-                    icon: Icons.shuffle,
+                    icon: Symbols.featured_seasonal_and_gifts_rounded,
                     onChanged: _pushPersonalizationSync,
                   ),
                   if (prefs.get(UserPreferences.showShuffleButton))
@@ -269,7 +269,7 @@ class _NavigationCategoryScreenState extends State<_NavigationCategoryScreen> {
                       onChanged: _pushPersonalizationSync,
                     ),
                   if (seerrEnabledOnAccount &&
-                      _syncService.seerrAvailable &&
+                      _syncService.seerrEntryAvailable &&
                       !onBar.contains(BottomNavTab.discover))
                     SwitchPreferenceTile(
                       key: const ValueKey(BottomNavTab.discover),

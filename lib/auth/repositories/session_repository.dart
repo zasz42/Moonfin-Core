@@ -45,6 +45,7 @@ import '../services/silo_household.dart';
 import '../services/silo_token_storage.dart';
 import '../../data/services/achievements_service.dart';
 import '../../data/services/item_membership_service.dart';
+import '../../data/utils/merged_copies.dart';
 import '../../data/services/plex_tv_service.dart';
 import '../../data/services/plugin_sync_service.dart';
 import '../../data/services/push_messaging_service.dart';
@@ -77,6 +78,7 @@ import '../models/user.dart';
 import 'server_repository.dart';
 import 'user_repository.dart';
 import '../../watch_party/silo_watch_party_manager.dart';
+import '../../preview/preview_mode.dart';
 
 enum SessionState { ready, restoring, switching }
 
@@ -300,6 +302,7 @@ class SessionRepository {
     _remoteSearch?.close();
     _pluginSyncService.resetState();
     ItemMembershipService.instance.clearCache();
+    forgetOpenedCopies();
     if (GetIt.instance.isRegistered<AchievementsService>()) {
       GetIt.instance<AchievementsService>().reset();
     }
@@ -948,10 +951,10 @@ class SessionRepository {
   }
 
   /// The logins saved for [server], each as its token and, for Silo, the
-  /// account's pair (its profiles share one). Jellyfin, Emby and
-  /// Audiobookshelf keep one access token per user. Plex has no server-side
-  /// sign-out. A token another saved server still holds (the same server
-  /// under a second address) is left alone, so that entry stays signed in.
+  /// account's pair (its profiles share one). Jellyfin and Emby keep one
+  /// access token per user. Plex has no server-side sign-out. A token another
+  /// saved server still holds (the same server under a second address) is
+  /// left alone, so that entry stays signed in.
   List<(String, SiloTokens?)> _savedLogins(Server server) {
     final List<(String, SiloTokens?)> logins = switch (server.serverType) {
       ServerType.silo => [
@@ -959,9 +962,7 @@ class SessionRepository {
           if (_siloTokens.read(server.id, accountId) case final pair?)
             (pair.refreshToken, pair),
       ],
-      ServerType.jellyfin ||
-      ServerType.emby ||
-      ServerType.audiobookshelf => [
+      ServerType.jellyfin || ServerType.emby => [
         for (final token in {
           for (final user in _authStore.getUsers(server.id))
             if (user.accessToken.isNotEmpty) user.accessToken,
@@ -1073,6 +1074,7 @@ class SessionRepository {
 
     _pluginSyncService.resetState();
     ItemMembershipService.instance.clearCache();
+    forgetOpenedCopies();
     if (GetIt.instance.isRegistered<SiloWatchPartyManager>()) {
       GetIt.instance<SiloWatchPartyManager>().onSessionChanged(
         signedOut: true,
@@ -1314,6 +1316,7 @@ class SessionRepository {
   }
 
   Future<void> _reportRemoteCapabilities(MediaServerClient client) async {
+    if (PreviewMode.active) return;
     try {
       await client.sessionApi.reportCapabilities({
         'PlayableMediaTypes': const ['Audio', 'Video'],
@@ -1353,6 +1356,14 @@ class SessionRepository {
       default:
         break;
     }
+  }
+
+  /// The theme preview's sample session, which has no server to sign in to.
+  /// The caller registers the sample client and user.
+  void startPreviewSession(String serverId, String userId) {
+    _activeServerId = serverId;
+    _activeUserId = userId;
+    _setState(SessionState.ready);
   }
 
   /// Marks [userId] on [serverId] as the active session without starting

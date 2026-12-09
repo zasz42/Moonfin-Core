@@ -74,7 +74,8 @@ class RowDataSource {
   static const _genreArtworkConcurrency = 6;
 
   static const _fields =
-      'DateCreated,Type,UserData,Overview,Genres,CommunityRating,CriticRating,'
+      'DateCreated,DateLastMediaAdded,Type,UserData,Overview,Genres,'
+      'CommunityRating,CriticRating,'
       'OfficialRating,RunTimeTicks,ProductionYear,SeriesName,'
       'ParentIndexNumber,IndexNumber,Status,ImageTags,BackdropImageTags,'
       'ParentBackdropItemId,ParentBackdropImageTags,ParentThumbItemId,'
@@ -365,7 +366,7 @@ class RowDataSource {
         return (
           response: retryResponse,
           raw: retryRaw,
-          items: await withSeriesUserData(
+          items: await withSeriesDetails(
             normalize(retryRaw, wanted > _maxItems ? _maxItems : wanted),
             (_) => _client.itemsApi,
           ),
@@ -376,7 +377,7 @@ class RowDataSource {
     return (
       response: response,
       raw: raw,
-      items: await withSeriesUserData(items, (_) => _client.itemsApi),
+      items: await withSeriesDetails(items, (_) => _client.itemsApi),
       fetchLimit: fetchLimit,
     );
   }
@@ -524,17 +525,10 @@ class RowDataSource {
     final responses = parentIds == null
         ? [await fetch(null)]
         : await mapBounded(parentIds, 3, fetch);
-    final items = [
+    final items = mergeNewestFirst([
       for (final response in responses)
-        if (response != null) ..._parseItems(response, serverId),
-    ];
-    if (responses.length > 1) {
-      items.sort(
-        (a, b) => (b.dateCreated?.millisecondsSinceEpoch ?? 0).compareTo(
-          a.dateCreated?.millisecondsSinceEpoch ?? 0,
-        ),
-      );
-    }
+        if (response != null) _parseItems(response, serverId),
+    ], latestAddedDate);
     if (isTv) {
       return BetterPostersService.withSeriesProviderIds(
         (_) => _client,

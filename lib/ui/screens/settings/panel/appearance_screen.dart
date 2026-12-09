@@ -112,6 +112,7 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                       InterfaceStyle.material => l10n.interfaceStyleMaterial,
                     },
                   ),
+                  if (AppIconService.isAvailable) const _AppIconPickerTile(),
                   _TvSettingsListTile(
                     leading: const Icon(Icons.palette_outlined),
                     title: Text(l10n.settingsAppearanceTheme),
@@ -120,7 +121,8 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                       const AppearanceThemeScreen(),
                     ),
                   ),
-                  if (AppColorScheme.isGlass)
+                  if (AppColorScheme.isGlass ||
+                      AppColorScheme.navSurface == ThemeNavSurface.glass)
                     EnumPreferenceTile<GlassQualityMode>(
                       preference: UserPreferences.glassQuality,
                       title: l10n.glassQuality,
@@ -136,7 +138,9 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                     preference: UserPreferences.focusColor,
                     title: l10n.focusBorderColor,
                     icon: Icons.border_color,
-                    labelOf: (v) => _formatCamelCaseLabel(v.name),
+                    labelOf: (v) => v == AppTheme.themeDefault
+                        ? l10n.focusColorThemeDefault
+                        : _formatCamelCaseLabel(v.name),
                   ),
                   _TvSettingsListTile(
                     leading: const Icon(Icons.storefront_outlined),

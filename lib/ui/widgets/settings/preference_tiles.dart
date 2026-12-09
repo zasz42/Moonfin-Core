@@ -145,7 +145,7 @@ Widget buildSettingsLeadingIconShell(
 }
 
 Color settingsHeadlineColor() =>
-    AppUiIdiomResolver.appleTvStyle && AppColorScheme.isNeonPulse
+    AppUiIdiomResolver.appleTvStyle && AppColorScheme.accentTitles
     ? AppColorScheme.accent
     : AppColorScheme.onSurface;
 
@@ -187,7 +187,7 @@ BoxDecoration _settingsTileDecoration(
   if (AppUiIdiomResolver.appleTvStyle) {
     if (!focused) return const BoxDecoration();
     return BoxDecoration(
-      color: AppColorScheme.isNeonPulse
+      color: AppColorScheme.accentTitles
           ? AppColorScheme.accent.withValues(alpha: 0.38)
           : AppColorScheme.surfaceVariant,
       borderRadius: AppRadius.circular(12),
@@ -1197,6 +1197,7 @@ class MultiSelectPreferenceTile extends StatefulWidget {
   final Map<String, String> options;
   final String emptyLabel;
   final int? maxSelected;
+  final VoidCallback? onChanged;
 
   const MultiSelectPreferenceTile({
     super.key,
@@ -1207,6 +1208,7 @@ class MultiSelectPreferenceTile extends StatefulWidget {
     required this.options,
     required this.emptyLabel,
     this.maxSelected,
+    this.onChanged,
   });
 
   @override
@@ -1305,7 +1307,10 @@ class _MultiSelectPreferenceTileState extends State<MultiSelectPreferenceTile> {
       ...picked.where(result.contains),
       ...result.where((key) => !picked.contains(key)),
     ];
-    _binding.value = ordered.join(',');
+    final value = ordered.join(',');
+    if (value == _binding.value) return;
+    _binding.value = value;
+    widget.onChanged?.call();
   }
 }
 

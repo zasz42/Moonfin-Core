@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:server_core/server_core.dart' hide ImageType;
@@ -22,6 +23,7 @@ import '../../../data/services/moonbase_endpoint.dart';
 import '../../../data/services/plugin_sync_service.dart';
 import '../../../data/services/custom_external_lists_service.dart';
 import '../../../data/services/topshelf_service.dart';
+import '../../../data/services/app_icon_service.dart';
 import '../../../data/models/media_segment.dart';
 import '../../../data/utils/media_segment_actions.dart';
 import '../../../data/repositories/seerr_repository.dart';
@@ -71,6 +73,7 @@ import '../../../preference/bottom_nav_tabs.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
 import '../../../preference/home_section_config.dart';
+import '../../../preference/home_rows.dart';
 import '../../../preference/seerr_preferences.dart';
 import '../../../preference/seerr_row_config.dart';
 import '../../navigation/destinations.dart';
@@ -98,6 +101,7 @@ import '../../widgets/nav_styles/nav_style_labels.dart';
 import '../../widgets/downloads_nav_slot.dart';
 import '../../widgets/support_dialog.dart';
 import '../../widgets/focus/request_initial_focus.dart';
+import '../home/home_row_look.dart';
 import '../home/home_view_model.dart';
 import 'appearance_theme_screen.dart';
 import 'diagnostics_settings_screen.dart';
@@ -106,13 +110,13 @@ import 'saved_themes_screen.dart';
 import 'theme_store_screen.dart';
 import 'home_sections_screen.dart';
 import 'home_row_toggles_screen.dart';
-import 'home_rows_image_type_screen.dart';
 import 'emulator_cores_screen.dart';
 import 'achievements_screen.dart';
 import 'downloaded_games_screen.dart';
 import 'library_order_screen.dart';
 import 'library_settings_screen.dart';
 import 'media_bar_settings_screen.dart';
+import 'notification_settings_screen.dart';
 import 'screensaver_settings_screen.dart';
 import 'parental_settings_screen.dart';
 import 'pin_code_settings_screen.dart';
@@ -636,6 +640,14 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel>
           l10n.integrations,
           seerrBrand(l10n.settingsServicesSubtitle),
           () => const _ServicesScreen(),
+          preview: false,
+        ),
+      // New media alerts work without Seerr, so they get their own place.
+      if (GetIt.instance<PluginSyncService>().notificationsOffered)
+        _SettingsCategory(
+          l10n.notificationsTitle,
+          l10n.notificationsSettingsSubtitle,
+          () => const NotificationSettingsScreen(),
           preview: false,
         ),
       _SettingsCategory(

@@ -4,11 +4,13 @@ import 'package:get_it/get_it.dart';
 
 import '../../preference/preference_constants.dart';
 import '../../preference/user_preferences.dart';
+import '../../preview/preview_mode.dart';
 import '../../util/platform_detection.dart';
 import '../../util/overlay_color_palette.dart';
 import 'bottom_nav/bottom_navbar.dart';
 import 'download_progress_bar.dart';
 import 'left_sidebar.dart';
+import 'nav_styles/nav_button_style.dart';
 import 'top_toolbar.dart';
 
 import 'dart:async';
@@ -28,7 +30,8 @@ class NavigationLayout extends StatefulWidget {
   final bool pinTopToolbar;
 
   static bool get allowBottomNavbar =>
-      PlatformDetection.useMobileUi && !PlatformDetection.isWeb;
+      PlatformDetection.useMobileUi &&
+      (!PlatformDetection.isWeb || PreviewMode.active);
 
   static List<NavbarPosition> get availableNavbarPositions => <NavbarPosition>[
     NavbarPosition.top,
@@ -273,10 +276,15 @@ class _NavigationLayoutState extends State<NavigationLayout>
     }
   }
 
-  // The bar's height, and with it the content inset, depends on the style.
   void _onPrefsChanged() {
+    if (!mounted) return;
+    // After a user switch the notifier can already hold the new user's
+    // position, so setting it fires nothing. The bar follows the stored value
+    // as well.
+    _refreshPosition();
+    // The bar's height, and with it the content inset, depends on the style.
     final style = _prefs.get(UserPreferences.bottomNavbarStyle);
-    if (style == _bottomStyle || !mounted) return;
+    if (style == _bottomStyle) return;
     _expandBottomBar();
     setState(() => _bottomStyle = style);
   }
@@ -302,8 +310,8 @@ class _NavigationLayoutState extends State<NavigationLayout>
     final pos = NavigationLayout.sanitizeNavbarPosition(storedPosition);
     if (storedPosition != pos) {
       _prefs.set(UserPreferences.navbarPosition, pos);
-      NavigationLayout.positionNotifier.value = pos;
     }
+    NavigationLayout.positionNotifier.value = pos;
     if (pos != _position && mounted) setState(() => _position = pos);
   }
 
@@ -407,10 +415,14 @@ class _NavigationLayoutState extends State<NavigationLayout>
           ),
         );
       },
-      child: TopToolbar(
-        activeRoute: widget.activeRoute,
-        showBackButton: widget.showBackButton,
-        contentFocusNode: _contentFocusNode,
+      // A page that hides the chrome keeps it out of reach of the D-pad too.
+      child: ExcludeFocus(
+        excluding: !widget.showNavigationChrome,
+        child: TopToolbar(
+          activeRoute: widget.activeRoute,
+          showBackButton: widget.showBackButton,
+          contentFocusNode: _contentFocusNode,
+        ),
       ),
     );
     final maxTranslate = TopToolbar.heightFor(context);
@@ -507,10 +519,13 @@ class _NavigationLayoutState extends State<NavigationLayout>
           ),
         );
       },
-      child: LeftSidebar(
-        activeRoute: widget.activeRoute,
-        contentFocusNode: _contentFocusNode,
-        showBackButton: widget.showBackButton,
+      child: ExcludeFocus(
+        excluding: !widget.showNavigationChrome,
+        child: LeftSidebar(
+          activeRoute: widget.activeRoute,
+          contentFocusNode: _contentFocusNode,
+          showBackButton: widget.showBackButton,
+        ),
       ),
     );
 
@@ -563,35 +578,33 @@ class _NavigationLayoutState extends State<NavigationLayout>
       _prefs.get(UserPreferences.navbarColor),
     );
     final opacity = _prefs.get(UserPreferences.navbarOpacity) / 100.0;
-    final backgroundColor = ThemeRegistry.active.transparentNavbarSurface
-        ? Colors.transparent
-        : overlayColor.withValues(alpha: opacity);
+    final solid = overlayColor.withValues(alpha: opacity);
+
+    final button = Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: AppColorScheme.navFill(solid),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: const Icon(Icons.arrow_back, size: 20, color: Colors.white),
+    );
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => context.popOrHome(),
-        child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.25),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: const Icon(
-            Icons.arrow_back,
-            size: 20,
-            color: Colors.white,
-          ),
-        ),
+        child: AppColorScheme.navSurface == ThemeNavSurface.glass
+            ? navGlassPane(radius: 20, fallback: solid, child: button)
+            : button,
       ),
     );
   }

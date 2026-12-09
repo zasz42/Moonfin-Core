@@ -205,8 +205,12 @@ class _SearchScreenState extends State<SearchScreen>
       _tabSelectionQuery = query;
       _tabPicked = false;
       _selectedTab = _defaultTab;
-    } else if (widget.preferRequests && requestsArrived && !_tabPicked) {
-      // The request results came after the library's.
+    } else if (widget.preferRequests &&
+        requestsArrived &&
+        !_tabPicked &&
+        !_allRowNodes.containsValue(FocusManager.instance.primaryFocus)) {
+      // The request results came after the library's. Someone already on a
+      // result card stays there.
       _selectedTab = _defaultTab;
     } else if (keptTab >= 0) {
       _selectedTab = keptTab;
@@ -366,19 +370,9 @@ class _SearchScreenState extends State<SearchScreen>
 
   // Seerr and Games are leading special tabs (when they have results), then the
   // All tab, then the group tabs.
-  // Gated here rather than at the render, because _leadingTabCount and every
-  // tab index predicate are derived from this.
-  bool get _hasSeerr =>
-      _vm.seerrResults.isNotEmpty &&
-      !GetIt.instance<UserPreferences>().get(UserPreferences.kidsModeEnabled);
+  bool get _hasSeerr => _vm.seerrResults.isNotEmpty;
   bool get _hasGames => _vm.gameResults.isNotEmpty;
-
-  List<SeerrDiscoverItem> get _smartSeerr =>
-      GetIt.instance<UserPreferences>().get(UserPreferences.kidsModeEnabled)
-      ? const []
-      : _vm.smartResults.seerr;
-  bool get _hasSmart =>
-      _vm.smartResults.items.isNotEmpty || _smartSeerr.isNotEmpty;
+  bool get _hasSmart => !_vm.smartResults.isEmpty;
 
   int get _tabCount {
     final hasContent =
@@ -1122,7 +1116,17 @@ class _SearchScreenState extends State<SearchScreen>
         }
         return _buildResults();
       case SearchState.ready
-          when _vm.results.isEmpty && _vm.seerrResults.isEmpty && !_hasSmart:
+          when _vm.results.isEmpty &&
+              _vm.seerrResults.isEmpty &&
+              !_hasGames &&
+              !_hasSmart &&
+              _pendingSources.isNotEmpty:
+        return Center(child: _buildStillSearching());
+      case SearchState.ready
+          when _vm.results.isEmpty &&
+              _vm.seerrResults.isEmpty &&
+              !_hasGames &&
+              !_hasSmart:
         return Center(
           child: Text(
             AppLocalizations.of(context).noResultsForQuery(_vm.query),
@@ -1143,6 +1147,41 @@ class _SearchScreenState extends State<SearchScreen>
           ),
         );
     }
+  }
+
+  // The result sections the plugin hasn't answered for yet, by their names.
+  List<String> get _pendingSources {
+    final l10n = AppLocalizations.of(context);
+    return [
+      if (_vm.seerrPending)
+        GetIt.instance<SeerrPreferences>().labelOrDefault(l10n.seerr),
+      if (_vm.gamesPending) l10n.games,
+    ];
+  }
+
+  Widget _buildStillSearching() {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(
+          width: 14,
+          height: 14,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            AppLocalizations.of(
+              context,
+            ).searchStillSearching(_pendingSources.join(' · ')),
+            style: TextStyle(
+              color: AppColorScheme.onSurface.withAlpha(179),
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   int _currentTabItemCount() {
@@ -1170,7 +1209,7 @@ class _SearchScreenState extends State<SearchScreen>
         _vm.seerrResults.length +
         _vm.gameResults.length +
         _vm.smartResults.items.length +
-        _smartSeerr.length;
+        _vm.smartResults.seerr.length;
     final labels = <String>[
       if (_hasSeerr) '$seerrLabel: ${_vm.seerrResults.length}',
       if (_hasGames) '${l10n.games}: ${_vm.gameResults.length}',
@@ -1210,6 +1249,19 @@ class _SearchScreenState extends State<SearchScreen>
             },
           ),
         ),
+        if (_pendingSources.isNotEmpty)
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              horizontalPadding,
+              4,
+              horizontalPadding,
+              4,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _buildStillSearching(),
+            ),
+          ),
         Expanded(
           // Close the keyboard on any drag of the results, even when they fit
           // and can't scroll. Trackpads drag too, so desktop is left alone.
@@ -1368,7 +1420,7 @@ class _SearchScreenState extends State<SearchScreen>
     final hasSeerr = _vm.seerrResults.isNotEmpty;
     final hasGames = _vm.gameResults.isNotEmpty;
     final smartItems = _vm.smartResults.items;
-    final smartSeerr = _smartSeerr;
+    final smartSeerr = _vm.smartResults.seerr;
     _allRowIds = [
       if (smartItems.isNotEmpty) 'smart',
       if (smartSeerr.isNotEmpty) 'smart_seerr',

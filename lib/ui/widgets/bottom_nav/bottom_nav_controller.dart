@@ -109,7 +109,7 @@ class BottomNavController extends ChangeNotifier {
 
   BottomNavTabGates get gates => BottomNavTabGates.fromPreferences(
         _prefs,
-        seerrAvailable: _pluginSync?.seerrAvailable ?? false,
+        seerrAvailable: _pluginSync?.seerrEntryAvailable ?? false,
         calendarAvailable: _pluginSync?.calendarAvailable ?? false,
       );
 
@@ -161,12 +161,12 @@ class BottomNavController extends ChangeNotifier {
   /// button on and the server has something to say.
   bool get messagesVisible =>
       _prefs.get(UserPreferences.showServerMessagesButton) &&
-      (_messages?.messages.isNotEmpty ?? false);
+      (_messages?.hasAnything ?? false);
 
   /// Unread count for the avatar and the hub row. Zero while the messages
   /// entry is hidden, so the avatar never nags about something unreachable.
   int get unreadMessages =>
-      messagesVisible ? (_messages?.unreadCount ?? 0) : 0;
+      messagesVisible ? (_messages?.badgeCount ?? 0) : 0;
 
   /// Whether the bottom navbar hub lists Friends: the user left the button on
   /// and the server's Achievement Badges plugin has friends turned on.
@@ -201,7 +201,7 @@ class BottomNavController extends ChangeNotifier {
         _librarySourceSignature(),
         _prefs.get(UserPreferences.navbarColor),
         _prefs.get(UserPreferences.navbarOpacity),
-        _pluginSync?.seerrAvailable ?? false,
+        _pluginSync?.seerrEntryAvailable ?? false,
         _pluginSync?.calendarAvailable ?? false,
       ].join('|');
 

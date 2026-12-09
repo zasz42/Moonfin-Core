@@ -31,6 +31,7 @@ import 'minimalist_landscape_layout.dart';
 import 'minimalist_portrait_layout.dart';
 import 'widgets/minimalist_episodes_section.dart';
 import '../../../../util/original_title.dart';
+import '../detail_hold.dart';
 
 /// The item types Minimalist draws. A playlist goes to Modern, and everything
 /// else falls through to Spotlight, which already knows how to render a person
@@ -137,15 +138,17 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
       children: [
         _buildBackdrop(landscape),
         if (landscape)
-          MinimalistLandscapeLayout(
-            branding: branding,
-            actions: actions,
-            ratings: ratings,
-            episodes: _hasEpisodes(item)
-                ? (maxHeight) =>
-                      _buildEpisodes(item, landscape, maxHeight: maxHeight)!
-                : null,
-            aside: _buildEpisodeStill(context, item),
+          DetailHold(
+            child: MinimalistLandscapeLayout(
+              branding: branding,
+              actions: actions,
+              ratings: ratings,
+              episodes: _hasEpisodes(item)
+                  ? (maxHeight) =>
+                        _buildEpisodes(item, landscape, maxHeight: maxHeight)!
+                  : null,
+              aside: _buildEpisodeStill(context, item),
+            ),
           )
         else
           MinimalistPortraitLayout(
@@ -182,6 +185,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
     const minAlpha = 0.35;
     const maxAlpha = 0.85;
     final alpha = minAlpha + (amount / 25.0) * (maxAlpha - minAlpha);
+    final showImage = widget.prefs.get(UserPreferences.detailsBackdropEnabled);
 
     return RepaintBoundary(
       child: ValueListenableBuilder<String?>(
@@ -192,7 +196,7 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
             fit: StackFit.expand,
             children: [
               ColoredBox(color: AppColorScheme.background),
-              if (url != null && url.isNotEmpty)
+              if (showImage && url != null && url.isNotEmpty)
                 DetailBackdropFit(
                   prefs: widget.prefs,
                   child: FullscreenBackdropSwitcher(
@@ -203,7 +207,9 @@ class _MinimalistDetailContentState extends State<MinimalistDetailContent> {
                         : Alignment.topCenter,
                   ),
                 ),
-              ColoredBox(color: AppColors.black.withValues(alpha: alpha)),
+              ColoredBox(
+                color: AppColorScheme.scrim.withValues(alpha: alpha),
+              ),
             ],
           );
         },

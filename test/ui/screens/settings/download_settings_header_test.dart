@@ -8,6 +8,7 @@ import 'package:moonfin/data/providers/offline_providers.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/screens/settings/download_settings_screen.dart';
+import 'package:moonfin/util/download_utils.dart';
 import 'package:moonfin/util/platform_detection.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -57,7 +58,7 @@ void main() {
     tester,
   ) async {
     final prefs = GetIt.instance<UserPreferences>();
-    expect(prefs.get(UserPreferences.tvOfflineDownloads), isFalse);
+    expect(showsTvDownloadActions(prefs), isFalse);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -81,7 +82,9 @@ void main() {
 
     await tester.tap(toggle);
     await tester.pumpAndSettle();
-    expect(prefs.get(UserPreferences.tvOfflineDownloads), isTrue);
+    expect(showsTvDownloadActions(prefs), isTrue);
+    // The switch is the TV Download button, which follows the user around.
+    expect(prefs.get(UserPreferences.hiddenDetailButtonsTv), isEmpty);
   });
 
   testWidgets('non-TV platforms never see the opt-in toggle', (tester) async {
@@ -223,7 +226,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final lastOption = find.text('Mobile (360p)');
+    final lastOption = find.text('Mobile • 500 kbps');
     expect(Focus.of(tester.element(lastOption)).hasFocus, isTrue);
     expect(scrollable.position.pixels, greaterThan(0));
     expect(tester.getBottomLeft(lastOption).dy, lessThan(360));

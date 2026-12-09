@@ -9,6 +9,7 @@ import '../../auth/repositories/session_repository.dart';
 import '../../auth/repositories/user_repository.dart';
 import '../../data/models/aggregated_item.dart';
 import '../../data/services/connectivity_service.dart';
+import '../../data/services/plugin_sync_service.dart';
 import '../../data/services/remote_search_session.dart';
 import '../../data/services/retro_artwork/retro_artwork_activity_gate.dart';
 import '../../di/injection.dart';
@@ -16,6 +17,8 @@ import '../../playback/apple_player_ui.dart';
 import '../../playback/external_player_policy.dart';
 import '../../preference/user_preferences.dart';
 import '../../preference/preference_constants.dart';
+import '../../preview/preview_mode.dart';
+import '../../preview/preview_scenes.dart';
 import '../../util/game_cores.dart';
 import '../../util/platform_detection.dart';
 import '../screens/admin/admin_nav.dart';
@@ -32,6 +35,7 @@ import '../screens/browse/all_genres_screen.dart';
 import '../screens/calendar/calendar_screen.dart';
 import '../screens/browse/collection_screen.dart';
 import '../screens/browse/favorites_screen.dart';
+import '../screens/notifications/notification_history_screen.dart';
 import '../screens/browse/folder_browse_screen.dart';
 import '../screens/browse/library_browse_screen.dart';
 import '../screens/browse/library_genres_screen.dart';
@@ -218,8 +222,10 @@ final appRouter = GoRouter(
     // Has to sit above every other rule and below the signed-out one: the
     // wizard needs a user to set up, and nothing else is worth showing until
     // it has had its turn. Exempting its own path is what stops it redirecting
-    // to itself forever.
-    if (path != Destinations.setup && _shouldRunSetupWizard()) {
+    // to itself forever. The theme preview is never set up.
+    if (path != Destinations.setup &&
+        !PreviewMode.active &&
+        _shouldRunSetupWizard()) {
       return Destinations.setup;
     }
 
@@ -323,6 +329,12 @@ final appRouter = GoRouter(
       },
     ),
 
+    if (PreviewMode.active)
+      GoRoute(
+        path: PreviewScenes.playerRoute,
+        builder: (context, state) => const PreviewPlayerScene(),
+      ),
+
     // General
     GoRoute(
       path: Destinations.home,
@@ -415,6 +427,10 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.allFavorites,
       builder: (context, state) => const FavoritesScreen(),
+    ),
+    GoRoute(
+      path: Destinations.notifications,
+      builder: (context, state) => const NotificationHistoryScreen(),
     ),
     GoRoute(
       path: Destinations.folderBrowse,
@@ -517,7 +533,8 @@ final appRouter = GoRouter(
         return ItemDetailScreen(
           // The browsed season decides which episode list this screen loads, so
           // a change of context has to remount rather than reuse the view model.
-          key: ValueKey('$itemId|${contextSeasonId ?? ''}'),
+          // So does another server's copy, which can share the item id.
+          key: ValueKey('$itemId|${serverId ?? ''}|${contextSeasonId ?? ''}'),
           itemId: itemId,
           serverId: serverId,
           autoPlay: autoPlay,
@@ -711,13 +728,7 @@ final appRouter = GoRouter(
       builder: (context, state) {
         final itemId = state.pathParameters['itemId']!;
         final serverId = state.uri.queryParameters['serverId'];
-        final extra = state.extra as Map<String, dynamic>?;
-        return BookReaderScreen(
-          itemId: itemId,
-          serverId: serverId,
-          initialPosition: extra?['initialPosition'] as int?,
-          initialMode: extra?['initialMode'] as String?,
-        );
+        return BookReaderScreen(itemId: itemId, serverId: serverId);
       },
     ),
     GoRoute(
@@ -762,6 +773,11 @@ final appRouter = GoRouter(
     // Seerr
     GoRoute(
       path: Destinations.seerrDiscover,
+      // Silo with requests off has nothing to discover, only its issues.
+      redirect: (context, state) =>
+          GetIt.instance<PluginSyncService>().seerrIssuesOnly
+          ? Destinations.seerrRequests
+          : null,
       builder: (context, state) => const SeerrDiscoverScreen(),
     ),
     GoRoute(

@@ -266,6 +266,7 @@ class NativeApplePlayerBackend
       case 'partyLeave':
       case 'partyEnd':
       case 'openEpisodes':
+      case 'openQueue':
       case 'selectEpisodesSeason':
       case 'selectEpisode':
       case 'episodesClosed':
@@ -720,6 +721,7 @@ class NativeApplePlayerBackend
     List<Map<String, dynamic>> streamStats = const [],
     List<String>? osdButtons,
     bool canBrowseEpisodes = false,
+    bool canBrowseQueue = false,
     bool? transportDocked,
   }) async {
     await _invoke<void>('setUiMetadata', {
@@ -762,6 +764,7 @@ class NativeApplePlayerBackend
       // than as everything switched off.
       'osdButtons': ?osdButtons,
       'canBrowseEpisodes': canBrowseEpisodes,
+      'canBrowseQueue': canBrowseQueue,
       // Only iOS reads it. The television always docks the transport.
       'transportDocked': ?transportDocked,
       // Only iOS reads these, the touch screen's swipes.

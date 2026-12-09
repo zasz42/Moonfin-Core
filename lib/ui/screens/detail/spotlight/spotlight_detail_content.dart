@@ -41,6 +41,7 @@ import '../../../widgets/rating_display.dart';
 import '../../../widgets/seerr/seerr_image_urls.dart';
 import '../../../widgets/seerr/seerr_item_status.dart';
 import '../../../widgets/seerr/seerr_status_pill.dart';
+import '../../../widgets/status_pill.dart';
 import '../../../widgets/top_toolbar.dart';
 import '../detail_layout_metrics.dart';
 import '../item_detail_screen.dart'
@@ -48,6 +49,8 @@ import '../item_detail_screen.dart'
         DetailActionButtons,
         ExpandableBiography,
         PersonDates,
+        detailEndsAt,
+        detailRuntimeForItem,
         selectedMediaSourceForItem,
         technicalDetailsFor;
 import '../play_item_on_screen.dart';
@@ -551,7 +554,8 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
 
   /// Full-bleed cinematic backdrop. Layered scrims keep the hero text
   /// readable, and the background blur preference is consumed as a darkening
-  /// opacity.
+  /// opacity. With the backdrop switched off only the plain background is
+  /// left.
   Widget _buildBackdrop(bool landscape, String? backdropUrl) {
     final base = AppColorScheme.background;
     final item = _vm.item;
@@ -563,7 +567,9 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
             tag: item.backdropImageTags.first,
           )
         : null;
-    final url = item?.type == 'Person'
+    final url = !widget.prefs.get(UserPreferences.detailsBackdropEnabled)
+        ? null
+        : item?.type == 'Person'
         ? _personBackdropUrl
         : (backdropUrl ?? itemBackdrop);
     final blurAmount = widget.prefs
@@ -592,7 +598,7 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
               errorWidget: (context, url, error) => const SizedBox.shrink(),
             ),
           ),
-          ColoredBox(color: Colors.black.withValues(alpha: alpha)),
+          ColoredBox(color: AppColorScheme.scrim.withValues(alpha: alpha)),
         ],
         if (landscape) ...[
           BakedGradient(
@@ -662,7 +668,7 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
   // ---------------------------------------------------------------------------
   // Hero pieces
 
-  Color get _titleColor => ThemeRegistry.active.id == ThemeRegistry.neonPulseId
+  Color get _titleColor => AppColorScheme.accentTitles
       ? AppColorScheme.accent
       : Colors.white;
 
@@ -945,8 +951,12 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
             final e = item.indexNumber;
             if (s != null && e != null) addText('S$s:E$e');
           }
-          final runtime = item.runtime;
-          if (runtime != null && runtime > Duration.zero && item.type != 'Series') {
+          final runtime = detailRuntimeForItem(
+            item,
+            selectedMediaSource,
+            episodes: _vm.episodes,
+          );
+          if (runtime != null && item.type != 'Series') {
             pieces.add(
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -957,34 +967,24 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
                 ],
               ),
             );
+            final end = detailEndsAt(
+              item,
+              runtime,
+              use24Hour: widget.prefs.get(UserPreferences.use24HourClock),
+              episodes: _vm.episodes,
+            );
+            addText(l10n.endsAt(end));
           }
         case DetailMetadataItem.status:
           final status = item.status;
-          if (item.type == 'Series' && status != null && status.isNotEmpty) {
-            final isEnded = status.toLowerCase() == 'ended';
-            pieces.add(
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: isEnded ? const Color(0xFFB71C1C) : const Color(0xFF2E7D32),
-                  borderRadius: JellyfinTokens.shapes.smallRadius,
-                ),
-                child: Text(
-                  status,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            );
+          if (item.type == 'Series' && SeriesStatus.of(status) != null) {
+            pieces.add(SeriesStatusPill(status: status));
           }
         case DetailMetadataItem.upcomingEpisodeDate:
           if (item.type == 'Series' && _vm.upcomingEpisode != null) {
             pieces.add(
               UpcomingEpisodeBadge(
                 text: _vm.upcomingEpisode!.format(context),
-                borderRadius: JellyfinTokens.shapes.smallRadius,
               ),
             );
           }
@@ -1011,13 +1011,12 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
   }
 
   Widget _techChip(ThemeData theme, String label) {
-    final isNeon = ThemeRegistry.active.id == ThemeRegistry.neonPulseId;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         border: Border.fromBorderSide(
           ThemeRegistry.active.borders.chipBorder.copyWith(
-            color: isNeon
+            color: AppColorScheme.edgeGlow
                 ? AppColorScheme.accent.withValues(alpha: 0.7)
                 : Colors.white.withValues(alpha: 0.3),
           ),
@@ -1096,7 +1095,6 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
 
   Widget _buildPersonHeader(BuildContext context, AggregatedItem item) {
     final textTheme = Theme.of(context).textTheme;
-    final isNeon = ThemeRegistry.active.id == ThemeRegistry.neonPulseId;
     final focusColor = Color(
       widget.prefs.get(UserPreferences.focusColor).colorValue,
     );
@@ -1109,7 +1107,7 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: isNeon ? AppColorScheme.accent : focusColor,
+              color: focusColor,
               width: 3.0,
             ),
           ),
@@ -1164,12 +1162,13 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
       widget.selectedMediaSourceId,
     );
     final showTech =
-        !isPerson && widget.prefs.get(UserPreferences.detailShowTechnicalDetails);
+        !isPerson && widget.prefs.effectiveDetailShowTechnicalDetails;
     final techRow = showTech
         ? _buildTechnicalDetailsRow(context, item, selectedSource)
         : null;
     final showRatings =
         !isPerson &&
+        widget.prefs.effectiveShowDetailRatings &&
         (_vm.ratings.isNotEmpty ||
             item.communityRating != null ||
             item.criticRating != null ||
@@ -1521,7 +1520,17 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
         final hero = RepaintBoundary(
           child: _buildHero(context, currentItem, cardSpecs),
         );
-        final cards = _buildCards(context, cardSpecs);
+        // A show's seasons card leads the row, so the row waits for the
+        // seasons instead of shuffling its cards along when they land.
+        final cardsHeld = currentItem.type == 'Series' && !_vm.seasonsLoaded;
+        final cards = ExcludeFocus(
+          excluding: cardsHeld,
+          child: AnimatedOpacity(
+            opacity: cardsHeld ? 0 : 1,
+            duration: const Duration(milliseconds: 200),
+            child: _buildCards(context, cardSpecs),
+          ),
+        );
         final backdrop = RepaintBoundary(
           child: ValueListenableBuilder<String?>(
             valueListenable: widget.backdropUrl,

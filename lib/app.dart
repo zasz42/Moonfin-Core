@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart'
@@ -37,6 +38,7 @@ import 'l10n/app_localizations.dart';
 import 'l10n/current_app_localizations.dart';
 import 'preference/preference_constants.dart' show GlassSettledQuality;
 import 'preference/user_preferences.dart';
+import 'preview/preview_session.dart';
 import 'syncplay/syncplay_manager.dart';
 import 'ui/navigation/app_router.dart';
 import 'ui/navigation/deferred_route_pop.dart';
@@ -102,10 +104,12 @@ class _MoonfinAppState extends State<MoonfinApp> {
     CustomKeyboard.onStylePicked = (style) =>
         _prefs.set(UserPreferences.keyboardStyle, style);
     _themeController = AppThemeController.fromPreferences(_prefs);
+    attachPreviewBridge(_themeController);
     _lastResolvedLocale = _resolveLocale();
     AppUiIdiomResolver.setOverride(_prefs.get(UserPreferences.interfaceStyle));
     GlassCapability.apply(_prefs.get(UserPreferences.glassQuality));
     _prefs.addListener(_syncThemeFromPrefs);
+    ThemeRegistry.changes.addListener(_syncThemeFromPrefs);
     _prefs.addListener(_syncLocaleFromPrefs);
     _prefs.addListener(_syncIdiomFromPrefs);
     _prefs.addListener(_syncGlassFromPrefs);
@@ -149,6 +153,14 @@ class _MoonfinAppState extends State<MoonfinApp> {
     // OS-registered moonfin:// links. The service no-ops on platforms without
     // an app_links backend.
     _deepLinks.startListener(navigateWhenReady);
+    // A tab opened on a watch party address starts there, but the router
+    // sends it to startup while the session loads, so it waits like a link.
+    if (PlatformDetection.isWeb) {
+      final start = WidgetsBinding.instance.platformDispatcher.defaultRouteName;
+      if (Uri.tryParse(start)?.path == Destinations.watchParty) {
+        navigateWhenReady(start);
+      }
+    }
   }
 
   void _syncWidgetPrivacy() {
@@ -259,6 +271,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
   @override
   void dispose() {
     _prefs.removeListener(_syncThemeFromPrefs);
+    ThemeRegistry.changes.removeListener(_syncThemeFromPrefs);
     _prefs.removeListener(_syncLocaleFromPrefs);
     _prefs.removeListener(_syncIdiomFromPrefs);
     _prefs.removeListener(_syncGlassFromPrefs);
@@ -436,10 +449,7 @@ class _MoonfinAppState extends State<MoonfinApp> {
                     final systemScale = MediaQuery.textScalerOf(
                       context,
                     ).scale(1.0);
-                    // The pixel font renders far larger and wider than a normal
-                    // face at a given size, so shrink all text to keep dense
-                    // layouts from overflowing.
-                    final pixelScale = AppColorScheme.isPixel ? 0.6 : 1.0;
+                    final pixelScale = ThemeRegistry.active.textScale;
                     return MediaQuery(
                       data: MediaQuery.of(context).copyWith(
                         textScaler: TextScaler.linear(
@@ -1140,6 +1150,18 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
     await windowManager.destroy();
   }
 
+  // Cmd+Q on macOS quits without closing the window, so it never reaches
+  // onWindowClose and needs the same teardown here.
+  @override
+  Future<AppExitResponse> didRequestAppExit() async {
+    if (PlatformDetection.isDesktop) {
+      try {
+        await AppExit.prepareForExit().timeout(const Duration(seconds: 5));
+      } catch (_) {}
+    }
+    return AppExitResponse.exit;
+  }
+
   @override
   void onWindowFocus() {
     if (_isPlayerRoute()) return;
@@ -1225,6 +1247,7 @@ class _ConnectivityListenerState extends ConsumerState<_ConnectivityListener>
               event.route,
               requestId: event.requestId,
               isRequest: event.isRequest,
+              category: event.category,
             ),
           );
     }

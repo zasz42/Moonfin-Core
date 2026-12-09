@@ -5,7 +5,9 @@ import 'package:get_it/get_it.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
 import 'package:dio/dio.dart';
+import 'package:server_silo/server_silo.dart';
 
+import '../../auth/services/silo_token_storage.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../../preference/detail_section_layout.dart';
 import '../../preference/preference_constants.dart';
@@ -177,6 +179,15 @@ List<AggregatedItem> mergeMissingByReleaseOrder(
   return merged;
 }
 
+/// Whether a TMDB collection describes a box set with [overlap] of its parts
+/// among [movieCount] movies. At least half the movies have to be parts, so a
+/// big hand-made list that holds two films of a franchise doesn't adopt it.
+@visibleForTesting
+bool seerrCollectionFits({required int overlap, required int movieCount}) =>
+    overlap > 0 &&
+    (movieCount < 2 || overlap >= 2) &&
+    overlap * 2 >= movieCount;
+
 /// The parts of a TMDB collection the library lacks, as Seerr-backed items.
 /// Ids are bare TMDB numbers carrying a `SeerrMediaType`, the shape every
 /// other Seerr item in the app has, so the Seerr detail route resolves them.
@@ -238,6 +249,21 @@ RecommendationSystemSource similarItemsSource({
     return RecommendationSystemSource.server;
   }
   return setting;
+}
+
+/// Two lists of picks as one, [primary] first, with nothing in it twice and
+/// no more than [limit] of them.
+@visibleForTesting
+List<AggregatedItem> mergeRecommendations(
+  List<AggregatedItem> primary,
+  List<AggregatedItem> secondary,
+  int limit,
+) {
+  final seen = <String>{};
+  return [
+    for (final item in [...primary, ...secondary])
+      if (seen.add(item.id)) item,
+  ].take(limit).toList();
 }
 
 class ItemDetailViewModel extends ChangeNotifier {
@@ -388,6 +414,11 @@ class ItemDetailViewModel extends ChangeNotifier {
   /// Whether [seriesEpisodes] has arrived. Unlike [seasonsLoaded] this only
   /// turns true on a fetch that worked, because a failed one is tried again.
   bool get seriesEpisodesLoaded => _seriesEpisodesLoaded;
+
+  /// Whether the last [loadAllSeriesEpisodes] failed. It doesn't notify, so
+  /// a caller that wants to show the failure awaits the load and reads this.
+  bool get seriesEpisodesFailed => _seriesEpisodesFailed;
+  bool _seriesEpisodesFailed = false;
 
   /// All episodes of a Series across every season, in the server's
   /// season/episode order. Empty until [loadAllSeriesEpisodes] completes.
@@ -628,14 +659,87 @@ class ItemDetailViewModel extends ChangeNotifier {
   SeerrMediaDetailViewModel? _seerr;
   SeerrMediaDetailViewModel? get seerr => _seerr;
 
+  /// Silo's issue reporting for this profile; null until it loads, and on
+  /// other servers. On Silo it takes the place of Seerr's Report issue.
+  SiloIssueStatus? _siloIssues;
+
+  /// The issue target kind of this item on a Silo server that takes reports
+  /// (`movie`, `series`, `season` or `episode`), else null.
+  String? get siloIssueKind {
+    if (_siloIssues?.canReport != true || _isSeerrOnly) return null;
+    return switch (_item?.type) {
+      'Movie' => 'movie',
+      'Series' => 'series',
+      'Season' => 'season',
+      'Episode' => 'episode',
+      _ => null,
+    };
+  }
+
+  /// The categories this server's reports take, in its order.
+  List<String> get siloIssueCategories => _siloIssues?.categories ?? const [];
+
+  /// Whether a new report in [category] also goes to the admins' issue
+  /// tracker.
+  bool siloIssueGoesToTracker(String category) =>
+      _siloIssues?.sharesWithTracker(category) ?? false;
+
+  Future<void> _loadSiloIssueStatus() async {
+    final silo = siloClientOf(_client);
+    if (silo == null || _siloIssues != null || _isSeerrOnly) return;
+    const reportable = {'Movie', 'Series', 'Season', 'Episode'};
+    if (!reportable.contains(_item?.type)) return;
+    try {
+      final status = await silo.issuesApi.status();
+      if (_isDisposed) return;
+      _siloIssues = status;
+      notifyListeners();
+    } catch (_) {
+      // No button is the right answer when the status can't be read.
+    }
+  }
+
+  /// Reports an issue with this item to Silo. [submissionId] keeps a retry of
+  /// the same report from making a second one. Throws
+  /// [SiloIssueReportError] when Silo refuses it.
+  Future<void> submitSiloIssue({
+    required String submissionId,
+    required String category,
+    String? description,
+  }) async {
+    final silo = siloClientOf(_client);
+    final kind = siloIssueKind;
+    final item = _item;
+    if (silo == null || kind == null || item == null) {
+      throw const SiloIssueReportError(SiloIssueReportFailure.disabled);
+    }
+    try {
+      await silo.issuesApi.create(
+        submissionId: submissionId,
+        kind: kind,
+        contentId: item.id,
+        category: category,
+        description: description,
+      );
+    } on SiloIssueReportError catch (e) {
+      // Turned off since the page loaded: drop the button.
+      if (e.failure == SiloIssueReportFailure.disabled && !_isDisposed) {
+        _siloIssues = SiloIssueStatus.off;
+        notifyListeners();
+      }
+      rethrow;
+    }
+  }
+
   /// Longest the action row waits on its late inputs. Long enough for the
   /// server's own lookups, short enough that the row still feels instant. A
   /// slower Seerr answer adds its buttons when it lands.
   static const actionsWaitCap = Duration(milliseconds: 250);
 
-  /// Whether everything that adds, removes or relabels an action button has
-  /// come back (or [actionsWaitCap] ran out), so the row can show complete
-  /// rather than gaining a button a moment later. Stays true for reloads of
+  /// Whether everything that adds, removes or relabels an action button, or
+  /// adds a line like the ratings to the page, has come back (or
+  /// [actionsWaitCap] ran out), so the page can show complete rather than
+  /// gaining a button or a line a moment later. Stays true for reloads of
   /// the same item, so switching version doesn't hide the row again.
   bool _actionsSettled = false;
   bool get actionsSettled => _actionsSettled;
@@ -1272,9 +1376,10 @@ class ItemDetailViewModel extends ChangeNotifier {
   Future<void> _loadSecondary() async {
     final type = _item?.type;
     final futures = <Future>[];
-    // The loads that change which action buttons show or what they say. Only
-    // quick ones belong here: parent collections stay out, since finding them
-    // can mean scanning every collection in the library.
+    // The loads that change which action buttons show or what they say, or
+    // add a line like the ratings to the page. Only quick ones belong here:
+    // parent collections stay out, since finding them can mean scanning every
+    // collection in the library.
     final actionInputs = <Future>[];
     Future<void> forActions(Future<void> load) {
       actionInputs.add(load);
@@ -1285,27 +1390,28 @@ class ItemDetailViewModel extends ChangeNotifier {
     // Deliberately outside the Future.wait below, so a slow Seerr server never
     // holds up library content that is already here.
     unawaited(forActions(_loadSeerrOverlay()));
+    unawaited(forActions(_loadSiloIssueStatus()));
     if (type == 'Person') {
       futures.add(_loadFilmography());
       futures.add(forActions(_loadPersonAccounts()));
     } else if (type == 'Series') {
       unawaited(_loadReviews());
       unawaited(_syncSeriesTrackChoices());
-      futures.add(_loadRatings());
+      futures.add(forActions(_loadRatings()));
       futures.add(forActions(_loadSeasons()));
       futures.add(forActions(_loadNextUp()));
       futures.add(_loadSimilar());
       futures.add(forActions(_loadFeatures()));
-      unawaited(_loadUpcomingEpisode());
+      unawaited(forActions(_loadUpcomingEpisode()));
     } else if (type == 'Season') {
       unawaited(_syncSeriesTrackChoices());
-      futures.add(_loadRatings());
+      futures.add(forActions(_loadRatings()));
       futures.add(forActions(_loadEpisodes()));
       futures.add(_loadSeasonCast());
       futures.add(forActions(_loadFeatures()));
     } else if (type == 'Episode') {
       unawaited(_syncSeriesTrackChoices());
-      futures.add(_loadRatings());
+      futures.add(forActions(_loadRatings()));
       futures.add(_loadEpisodes());
       futures.add(_loadParentCast());
       futures.add(_loadSimilar());
@@ -1317,7 +1423,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     } else if (type == 'MusicAlbum' || type == 'Playlist') {
       futures.add(forActions(_loadTracks()));
     } else if (type == 'AudioBook') {
-      futures.add(_loadRatings());
+      futures.add(forActions(_loadRatings()));
       futures.add(_loadSimilar());
     } else if (type == 'Audio') {
       futures.add(_loadLyrics());
@@ -1331,12 +1437,12 @@ class ItemDetailViewModel extends ChangeNotifier {
         type == 'Movie' ||
         type == 'Trailer' ||
         type == 'Video') {
-      futures.add(_loadRatings());
+      futures.add(forActions(_loadRatings()));
       futures.add(_loadSimilar());
       futures.add(forActions(_loadFeatures()));
       if (type == 'Movie') unawaited(_loadReviews());
     } else {
-      futures.add(_loadRatings());
+      futures.add(forActions(_loadRatings()));
       futures.add(_loadSimilar());
     }
     unawaited(_settleActions(actionInputs));
@@ -1461,6 +1567,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     if (seriesId == null || seriesId.isEmpty) return;
     if (_seriesEpisodesRequested) return;
     _seriesEpisodesRequested = true;
+    _seriesEpisodesFailed = false;
     try {
       final data = await _client.itemsApi.getEpisodes(
         seriesId,
@@ -1478,6 +1585,7 @@ class ItemDetailViewModel extends ChangeNotifier {
       // build, so the next rebuild gets another go, and notifying here would
       // turn that into a loop against a server that is down.
       _seriesEpisodesRequested = false;
+      _seriesEpisodesFailed = true;
     }
   }
 
@@ -2100,10 +2208,9 @@ class ItemDetailViewModel extends ChangeNotifier {
     final overlap = collection.parts
         .where((part) => memberTmdbIds.contains(part.id.toString()))
         .length;
-    // One match is enough for a single-film set, two otherwise. Nothing
-    // matching means this collection describes something else entirely.
-    if (overlap == 0) return const [];
-    if (movieCount > 1 && overlap < 2) return const [];
+    if (!seerrCollectionFits(overlap: overlap, movieCount: movieCount)) {
+      return const [];
+    }
     return seerrMissingCollectionItems(
       parts: collection.parts,
       libraryTmdbIds: memberTmdbIds,
@@ -2432,7 +2539,11 @@ class ItemDetailViewModel extends ChangeNotifier {
       !_isDisposed && load == _parentCollectionsLoad;
 
   /// Loads membership only for a detail layout that draws the collections row.
-  Future<void> loadParentCollections() async {
+  /// The scan can run to hundreds of requests, so it yields to the page's own.
+  Future<void> loadParentCollections() =>
+      runAsBackgroundRequests(_loadParentCollections);
+
+  Future<void> _loadParentCollections() async {
     final item = _item;
     // Waits for the full item, so the card copy doesn't start a scan that
     // competes with getItem.
@@ -2765,59 +2876,45 @@ class ItemDetailViewModel extends ChangeNotifier {
           );
 
           if (sourceSetting == RecommendationSystemSource.server) {
-            final data = await _client.itemsApi.getSimilarItems(
-              itemId,
-              limit: _similarLimit,
-              bypass: 'moonfin',
-            );
-            final items = (data['Items'] as List?) ?? [];
-            _similar = _mapItems(items);
+            _similar = await _serverSimilar();
             _similarSource = SimilarSource.jellyfin;
             return;
           }
 
-          final isLocal = sourceSetting == RecommendationSystemSource.local;
-
-          // Auto-detect server recommendations via Moonbase if "Moonfin Recommends" is selected
-          // and Moonbase announces recommendationsSupported.
-          if (isLocal && GetIt.instance.isRegistered<PluginSyncService>()) {
-            final pluginSync = GetIt.instance<PluginSyncService>();
-            if (pluginSync.recommendationsSupported) {
-              try {
-                final data = await pluginSync.fetchSimilarItems(
-                  _client,
-                  itemId,
-                  limit: _similarLimit,
-                );
-                final items = (data?['Items'] as List?) ?? [];
-                if (items.isNotEmpty) {
-                  _similar = _mapItems(items);
-                  _similarSource = SimilarSource.moonfin;
-                  return;
-                }
-              } catch (e) {
-                debugPrint('[ItemDetailViewModel] Moonbase server recommendation failed, falling back to local: $e');
-              }
+          if (sourceSetting == RecommendationSystemSource.hybrid) {
+            final picks = await Future.wait([
+              _serverSimilar().catchError((_) => <AggregatedItem>[]),
+              _moonfinSimilar(item).catchError((_) => <AggregatedItem>[]),
+            ]);
+            final merged = mergeRecommendations(picks[0], picks[1], _similarLimit);
+            if (merged.isNotEmpty) {
+              _similar = merged;
+              _similarSource = SimilarSource.moonfin;
+              return;
             }
-          }
-
-          final serverId = _serverId ?? _client.baseUrl;
-          final dataSource = GetIt.instance<RowDataSource>();
-
-          final recommended = await dataSource.getRecommendations(
-            serverId: serverId,
-            baseItem: item,
-            isLocal: isLocal,
-            limit: _similarLimit,
-            includeWatched: true,
-          );
-          // Only short-circuit when we actually have results. An empty list (e.g.
-          // the online source without Seerr configured, or no local matches)
-          // falls through to Jellyfin's similar-items below.
-          if (recommended.isNotEmpty) {
-            _similar = recommended;
-            _similarSource = isLocal ? SimilarSource.moonfin : SimilarSource.tmdb;
-            return;
+          } else if (sourceSetting == RecommendationSystemSource.local) {
+            final recommended = await _moonfinSimilar(item);
+            if (recommended.isNotEmpty) {
+              _similar = recommended;
+              _similarSource = SimilarSource.moonfin;
+              return;
+            }
+          } else {
+            final recommended = await GetIt.instance<RowDataSource>()
+                .getRecommendations(
+                  serverId: _serverId ?? _client.baseUrl,
+                  baseItem: item,
+                  isLocal: false,
+                  limit: _similarLimit,
+                  includeWatched: true,
+                );
+            // An empty list, such as the online source without Seerr set up,
+            // falls through to the server's similar items below.
+            if (recommended.isNotEmpty) {
+              _similar = recommended;
+              _similarSource = SimilarSource.tmdb;
+              return;
+            }
           }
         } catch (e) {
           debugPrint('[ItemDetailViewModel] Custom recommendation system failed: $e');
@@ -2834,6 +2931,44 @@ class ItemDetailViewModel extends ChangeNotifier {
       _similarInitialLoadComplete = true;
       notifyListeners();
     }
+  }
+
+  /// The server's own similar items, without Moonfin's plugin standing in.
+  Future<List<AggregatedItem>> _serverSimilar() async {
+    final data = await _client.itemsApi.getSimilarItems(
+      itemId,
+      limit: _similarLimit,
+      bypass: 'moonfin',
+    );
+    return _mapItems((data['Items'] as List?) ?? []);
+  }
+
+  /// Moonfin Recommends: Moonbase scores the library when it says it can, and
+  /// otherwise this device does.
+  Future<List<AggregatedItem>> _moonfinSimilar(AggregatedItem item) async {
+    if (GetIt.instance.isRegistered<PluginSyncService>()) {
+      final pluginSync = GetIt.instance<PluginSyncService>();
+      if (pluginSync.recommendationsSupported) {
+        try {
+          final data = await pluginSync.fetchSimilarItems(
+            _client,
+            itemId,
+            limit: _similarLimit,
+          );
+          final items = (data?['Items'] as List?) ?? [];
+          if (items.isNotEmpty) return _mapItems(items);
+        } catch (e) {
+          debugPrint('[ItemDetailViewModel] Moonbase server recommendation failed, falling back to local: $e');
+        }
+      }
+    }
+    return GetIt.instance<RowDataSource>().getRecommendations(
+      serverId: _serverId ?? _client.baseUrl,
+      baseItem: item,
+      isLocal: true,
+      limit: _similarLimit,
+      includeWatched: true,
+    );
   }
 
   Future<void> _loadRatings() async {

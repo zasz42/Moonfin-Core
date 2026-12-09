@@ -76,6 +76,11 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   bool _loadStarted = false;
   bool _startedOnEpisode = false;
 
+  /// The season the rail opened on its start episode in. Kept, so a next up
+  /// that moves on (an episode marked watched) doesn't switch the season
+  /// under the viewer.
+  int? _openedIn;
+
   /// One card and the gap after it, from the last layout.
   double _railStride = 0;
 
@@ -83,6 +88,10 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
   bool get _isSeries => _vm.item?.type == 'Series';
   bool get _isSeason => _vm.item?.type == 'Season';
   bool get _isEpisode => _vm.item?.type == 'Episode';
+
+  /// The episode the rail opens on: the page's own, or on a series the one
+  /// up next.
+  AggregatedItem? get _startEpisode => _isEpisode ? _vm.item : _vm.nextUp;
 
   @override
   void initState() {
@@ -154,20 +163,28 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     });
   }
 
-  /// On an episode, the rail opens on it rather than on the season's first,
-  /// both where it's scrolled to and where focus lands coming down into it.
-  /// Once only, and not over a place the viewer already left the rail at.
+  /// On an episode, or a series with one up next, the rail opens on it
+  /// rather than on the season's first, both where it's scrolled to and
+  /// where focus lands coming down into it. Once only, and not over a place
+  /// the viewer already left the rail at.
   void _startOnEpisode(List<AggregatedItem> episodes, int? season) {
-    if (_startedOnEpisode || !_isEpisode) return;
-    final current = episodes.indexWhere((e) => e.id == _vm.item?.id);
+    final start = _startEpisode;
+    if (_startedOnEpisode || start == null) return;
+    // Next up can arrive after the viewer has picked a season of their own.
+    if (!_isEpisode && _selectedSeason != null) return;
+    final current = episodes.indexWhere((e) => e.id == start.id);
     // Not in this list yet, while the series' episodes are still arriving.
     if (current < 0) return;
     _startedOnEpisode = true;
+    _openedIn = season;
     final hubKey = _hubKey(season);
     if (current > 0 && HubFocusMemory.peek(hubKey) == null) {
       HubFocusMemory.set(hubKey, current);
     }
-    _showRememberedEpisode(season);
+    // A rail built before next up arrived still holds the first episode.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _railKey.currentState?.showFromMemory();
+    });
   }
 
   void _showEpisodeMenu(BuildContext context, AggregatedItem episode) {
@@ -220,15 +237,50 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     return budget - chrome - _titleBlockHeight(context, double.infinity);
   }
 
+  double _cardWidth(
+    BuildContext context,
+    BoxConstraints constraints,
+    bool showTabs,
+  ) => minimalistEpisodeCardWidth(
+    constraints.maxWidth,
+    landscape: widget.landscape,
+    maxStillHeight: _stillBudget(context, showTabs),
+    prefs: widget.prefs,
+  );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final all = _allEpisodes;
-    if (all.isEmpty) return const SizedBox.shrink();
+    if (all.isEmpty) {
+      // The card's copy may already have started the load, so the model, not
+      // this widget's own call, says whether it's done.
+      if (!_loadStarted ||
+          _vm.seriesEpisodesLoaded ||
+          _vm.seriesEpisodesFailed) {
+        return const SizedBox.shrink();
+      }
+      // Holds the rail's room while a show's episodes are on their way, so
+      // the title and buttons above it don't jump up when they land.
+      // Until the seasons are in, the show's season count says whether
+      // there'll be tabs.
+      final seasonCount = _vm.seasonsLoaded
+          ? _vm.seasons.length
+          : (_vm.item?.childCount ?? 0);
+      final showTabs = seasonCount > 1;
+      return LayoutBuilder(
+        builder: (context, constraints) => SizedBox(
+          height:
+              (showTabs ? SlidingPillTabs.height + _kTabsToRail : 0) +
+              _railHeight(context, _cardWidth(context, constraints, showTabs)),
+        ),
+      );
+    }
 
     final seasons = _seasonNumbers(all);
-    // Landing on an episode opens its own season rather than the first one.
-    final arrivedIn = _isEpisode ? _vm.item?.parentIndexNumber : null;
+    // Landing on an episode opens its own season rather than the first one,
+    // and a series opens the season of the episode up next.
+    final arrivedIn = _openedIn ?? _startEpisode?.parentIndexNumber;
     final fallback = arrivedIn != null && seasons.contains(arrivedIn)
         ? arrivedIn
         : (seasons.isEmpty ? null : seasons.first);
@@ -253,12 +305,7 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
     // layout put either side of it, rather than the width of the screen.
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cardWidth = minimalistEpisodeCardWidth(
-          constraints.maxWidth,
-          landscape: widget.landscape,
-          maxStillHeight: _stillBudget(context, showTabs),
-          prefs: widget.prefs,
-        );
+        final cardWidth = _cardWidth(context, constraints, showTabs);
         final railHeight = _railHeight(context, cardWidth);
         _railStride =
             cardWidth + minimalistEpisodeRailGap(landscape: widget.landscape);
@@ -303,6 +350,13 @@ class _MinimalistEpisodesSectionState extends State<MinimalistEpisodesSection> {
                   height: railHeight,
                   controller: _railController,
                   focusNode: showTabs ? null : widget.episodesFocusNode,
+                  // Once the viewer is in the rail, a late next up leaves it
+                  // alone.
+                  onFocusChange: (has) {
+                    if (!has || _startedOnEpisode) return;
+                    _startedOnEpisode = true;
+                    _openedIn = selected;
+                  },
                   onLeftEdge: widget.onLeftEdge,
                   clipBehavior: Clip.none,
                   // The row handles the remote's select and hold. The card
