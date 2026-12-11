@@ -582,7 +582,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get appIcon => 'App Icon';
 
   @override
-  String get appIconClassic => 'Classic';
+  String get appIconClassic => 'Klasični';
 
   @override
   String get appIconDeepSea => 'Deep Sea';
@@ -6142,7 +6142,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get seerrPushDeviceNotRegistered => 'Not registered';
 
   @override
-  String get notificationsTitle => 'Notifications';
+  String get notificationsTitle => 'Obvestila';
 
   @override
   String get notificationsSettingsSubtitle =>
@@ -6153,7 +6153,7 @@ class AppLocalizationsSl extends AppLocalizations {
       'Choose which request, issue, and library alerts you get';
 
   @override
-  String get notificationsLibrarySection => 'Library';
+  String get notificationsLibrarySection => 'Knjižnica';
 
   @override
   String get notificationsNewEpisodes => 'New Episodes';
@@ -6169,14 +6169,14 @@ class AppLocalizationsSl extends AppLocalizations {
   String get notificationsNewEpisodesWatching => 'Only shows I watch';
 
   @override
-  String get notificationsRecordings => 'Recordings';
+  String get notificationsRecordings => 'Posnetki';
 
   @override
   String get notificationsRecordingsSubtitle =>
       'When a recording you scheduled finishes or fails';
 
   @override
-  String get notificationsOtherSection => 'Other';
+  String get notificationsOtherSection => 'drugo';
 
   @override
   String get quietHours => 'Quiet Hours';
@@ -6267,7 +6267,7 @@ class AppLocalizationsSl extends AppLocalizations {
       'In-app notification sent. No devices are registered for push.';
 
   @override
-  String get notificationChannelGeneral => 'General';
+  String get notificationChannelGeneral => 'Splošno';
 
   @override
   String get notificationChannelRequests => 'New requests';
@@ -6276,7 +6276,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get notificationChannelRequestUpdates => 'Request updates';
 
   @override
-  String get notificationChannelIssues => 'Issues';
+  String get notificationChannelIssues => 'Težave';
 
   @override
   String get notificationChannelNewMedia => 'New media';
@@ -6291,7 +6291,7 @@ class AppLocalizationsSl extends AppLocalizations {
   String get notificationChannelWatchParty => 'Watch parties';
 
   @override
-  String get notificationChannelRecordings => 'Recordings';
+  String get notificationChannelRecordings => 'Posnetki';
 
   @override
   String loggedInAs(String username) {
@@ -6703,11 +6703,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get crewSection => 'Posadka';
 
   @override
-  String ageValue(int age) {
-    return 'starost $age';
-  }
-
-  @override
   String get noRequests => 'Brez zahtev';
 
   @override
@@ -6800,11 +6795,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String get requestCollection => 'Zahtevaj zbirko';
 
   @override
-  String collectionMoviesSummary(int total, int available) {
-    return '$total filmov · $available na voljo';
-  }
-
-  @override
   String requestMoviesCount(int count) {
     return 'Zahtevaj $count filmov';
   }
@@ -6823,9 +6813,6 @@ class AppLocalizationsSl extends AppLocalizations {
   String requestedMoviesPartial(int ok, int total) {
     return 'Zahtevanih $ok od $total filmov';
   }
-
-  @override
-  String get collectionAllRequested => 'Vsi filmi so že na voljo ali zahtevani';
 
   @override
   String get reportIssue => 'Prijavi težavo';
@@ -12016,9 +12003,126 @@ class AppLocalizationsSl extends AppLocalizations {
   String get kidsModeExitSubtitle => 'Enter your PIN to restore the full app';
 
   @override
+  String get kidsModeNoPin =>
+      'There\'s no Kids Mode PIN on this device, so Kids Mode stays on. Clearing the app\'s data turns it off.';
+
+  @override
+  String get kidsShowsTitle => 'My Shows';
+
+  @override
+  String get kidsShowsSayIt => 'Say it';
+
+  @override
+  String get kidsShowsSpellIt => 'Spell it';
+
+  @override
+  String get kidsShowsEmpty => 'No shows here yet';
+
+  @override
+  String get kidsSpellPickLetter => 'Pick a letter';
+
+  @override
+  String kidsSpellNoMatch(String letters) {
+    return 'Nothing called “$letters”';
+  }
+
+  @override
+  String get kidsSpellTryAnother => 'Try another letter, or pick one of these';
+
+  @override
+  String get kidsMoviesTitle => 'My Movies';
+
+  @override
+  String get kidsMoviesEmpty => 'No movies here yet';
+
+  @override
+  String get kidsGamesTitle => 'My Games';
+
+  @override
+  String get kidsGamesEmpty => 'No games here yet';
+
+  @override
+  String kidsHomeGreeting(String name) {
+    return 'Hi, $name!';
+  }
+
+  @override
+  String kidsModeAsk(String names) {
+    return 'Ask $names';
+  }
+
+  @override
+  String get kidsModeAskSubtitle =>
+      'Sends them a message to turn off Kids Mode';
+
+  @override
+  String kidsModeAskOr(String first, String last) {
+    return '$first or $last';
+  }
+
+  @override
+  String kidsModeAskWaiting(String names) {
+    return 'Waiting for $names to answer';
+  }
+
+  @override
+  String kidsModeAskYes(String title) {
+    return '$title said yes';
+  }
+
+  @override
+  String kidsModeAskNo(String title) {
+    return '$title said not now';
+  }
+
+  @override
+  String get kidsModeAskEnded => 'Nobody answered. You can ask again later.';
+
+  @override
+  String get kidsModeAskFailed => 'The message didn\'t go through. Try again.';
+
+  @override
+  String kidsAskTitle(String name) {
+    return '$name wants to leave Kids Mode';
+  }
+
+  @override
+  String kidsAskBody(String name) {
+    return 'Approving turns off Kids Mode on the device $name is using.';
+  }
+
+  @override
+  String kidsAskApproved(String name) {
+    return 'Kids Mode is turning off for $name';
+  }
+
+  @override
+  String kidsAskDenied(String name) {
+    return 'Kids Mode stays on for $name';
+  }
+
+  @override
+  String kidsAskAlreadyAnswered(String title) {
+    return '$title already answered';
+  }
+
+  @override
+  String get kidsAskGone => 'This ask has ended';
+
+  @override
+  String get kidsAskInKidsMode =>
+      'This device is in Kids Mode, so a grown-up has to answer on their own device.';
+
+  @override
   String kidsModePinToSwitchUser(String name) {
     return 'Enter the Kids Mode PIN to switch to $name';
   }
+
+  @override
+  String get kidsPlayerWords => 'Words on screen';
+
+  @override
+  String get kidsPlayerAlmostDone => 'Almost done!';
 
   @override
   String get pinIncorrect => 'Napačen PIN';
@@ -13206,6 +13310,25 @@ class AppLocalizationsSl extends AppLocalizations {
 
   @override
   String get themeLayoutRestore => 'Restore my previous layout';
+
+  @override
+  String get themeLayoutScreens => 'Details Page Layout';
+
+  @override
+  String get themeLayoutMediaBar => 'Media Bar Layout';
+
+  @override
+  String get themeScreenLayouts => 'Use the Theme\'s Layout';
+
+  @override
+  String themeMediaBarLayoutSubtitle(String themeName) {
+    return '$themeName lays out the media bar its own way, in place of the mode above';
+  }
+
+  @override
+  String themeScreenLayoutsSubtitle(String themeName) {
+    return '$themeName lays out this page its own way, in place of the style above';
+  }
 
   @override
   String get themeEditor => 'Urejevalnik tem';
@@ -16553,6 +16676,13 @@ class AppLocalizationsSl extends AppLocalizations {
   @override
   String get detailUseSeriesThumbnailsSubtitle =>
       'Replace all thumbnails on Classic details page with series thumbnail';
+
+  @override
+  String get minimalistEpisodeDetails => 'Minimalist Episode Details';
+
+  @override
+  String get minimalistEpisodeDetailsSubtitle =>
+      'Show each episode\'s description, runtime and progress on Minimalist\'s episode cards.';
 
   @override
   String get hideHomeMediaDescription => 'Hide Media Description';

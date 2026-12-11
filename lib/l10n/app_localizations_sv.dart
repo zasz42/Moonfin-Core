@@ -582,7 +582,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get appIcon => 'App Icon';
 
   @override
-  String get appIconClassic => 'Classic';
+  String get appIconClassic => 'Klassisk';
 
   @override
   String get appIconDeepSea => 'Deep Sea';
@@ -6148,7 +6148,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get seerrPushDeviceNotRegistered => 'Inte registrerad';
 
   @override
-  String get notificationsTitle => 'Notifications';
+  String get notificationsTitle => 'Aviseringar';
 
   @override
   String get notificationsSettingsSubtitle =>
@@ -6159,10 +6159,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Choose which request, issue, and library alerts you get';
 
   @override
-  String get notificationsLibrarySection => 'Library';
+  String get notificationsLibrarySection => 'Bibliotek';
 
   @override
-  String get notificationsNewEpisodes => 'New Episodes';
+  String get notificationsNewEpisodes => 'Nya avsnitt';
 
   @override
   String get notificationsNewEpisodesDescription =>
@@ -6175,14 +6175,14 @@ class AppLocalizationsSv extends AppLocalizations {
   String get notificationsNewEpisodesWatching => 'Only shows I watch';
 
   @override
-  String get notificationsRecordings => 'Recordings';
+  String get notificationsRecordings => 'Inspelningar';
 
   @override
   String get notificationsRecordingsSubtitle =>
       'When a recording you scheduled finishes or fails';
 
   @override
-  String get notificationsOtherSection => 'Other';
+  String get notificationsOtherSection => 'Övrigt';
 
   @override
   String get quietHours => 'Quiet Hours';
@@ -6192,7 +6192,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'Hold phone notifications and send one summary when they end';
 
   @override
-  String get quietHoursStart => 'Starts';
+  String get quietHoursStart => 'Börjar';
 
   @override
   String get quietHoursEnd => 'Ends';
@@ -6273,7 +6273,7 @@ class AppLocalizationsSv extends AppLocalizations {
       'In-app notification sent. No devices are registered for push.';
 
   @override
-  String get notificationChannelGeneral => 'General';
+  String get notificationChannelGeneral => 'Allmänt';
 
   @override
   String get notificationChannelRequests => 'New requests';
@@ -6282,7 +6282,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get notificationChannelRequestUpdates => 'Request updates';
 
   @override
-  String get notificationChannelIssues => 'Issues';
+  String get notificationChannelIssues => 'Problem';
 
   @override
   String get notificationChannelNewMedia => 'New media';
@@ -6297,7 +6297,7 @@ class AppLocalizationsSv extends AppLocalizations {
   String get notificationChannelWatchParty => 'Watch parties';
 
   @override
-  String get notificationChannelRecordings => 'Recordings';
+  String get notificationChannelRecordings => 'Inspelningar';
 
   @override
   String loggedInAs(String username) {
@@ -6709,11 +6709,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get crewSection => 'Filmteam';
 
   @override
-  String ageValue(int age) {
-    return '$age år';
-  }
-
-  @override
   String get noRequests => 'Inga förfrågningar';
 
   @override
@@ -6807,11 +6802,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get requestCollection => 'Efterfråga samling';
 
   @override
-  String collectionMoviesSummary(int total, int available) {
-    return '$total filmer · $available tillgängliga';
-  }
-
-  @override
   String requestMoviesCount(int count) {
     return 'Efterfråga $count filmer';
   }
@@ -6830,10 +6820,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String requestedMoviesPartial(int ok, int total) {
     return 'Efterfrågade $ok av $total filmer';
   }
-
-  @override
-  String get collectionAllRequested =>
-      'Alla filmer är redan tillgängliga eller efterfrågade';
 
   @override
   String get reportIssue => 'Rapportera problem';
@@ -12056,9 +12042,126 @@ class AppLocalizationsSv extends AppLocalizations {
       'Ange din PIN-kod för att få tillgång till hela appen igen';
 
   @override
+  String get kidsModeNoPin =>
+      'There\'s no Kids Mode PIN on this device, so Kids Mode stays on. Clearing the app\'s data turns it off.';
+
+  @override
+  String get kidsShowsTitle => 'My Shows';
+
+  @override
+  String get kidsShowsSayIt => 'Say it';
+
+  @override
+  String get kidsShowsSpellIt => 'Spell it';
+
+  @override
+  String get kidsShowsEmpty => 'No shows here yet';
+
+  @override
+  String get kidsSpellPickLetter => 'Pick a letter';
+
+  @override
+  String kidsSpellNoMatch(String letters) {
+    return 'Nothing called “$letters”';
+  }
+
+  @override
+  String get kidsSpellTryAnother => 'Try another letter, or pick one of these';
+
+  @override
+  String get kidsMoviesTitle => 'My Movies';
+
+  @override
+  String get kidsMoviesEmpty => 'No movies here yet';
+
+  @override
+  String get kidsGamesTitle => 'My Games';
+
+  @override
+  String get kidsGamesEmpty => 'No games here yet';
+
+  @override
+  String kidsHomeGreeting(String name) {
+    return 'Hi, $name!';
+  }
+
+  @override
+  String kidsModeAsk(String names) {
+    return 'Ask $names';
+  }
+
+  @override
+  String get kidsModeAskSubtitle =>
+      'Sends them a message to turn off Kids Mode';
+
+  @override
+  String kidsModeAskOr(String first, String last) {
+    return '$first or $last';
+  }
+
+  @override
+  String kidsModeAskWaiting(String names) {
+    return 'Waiting for $names to answer';
+  }
+
+  @override
+  String kidsModeAskYes(String title) {
+    return '$title said yes';
+  }
+
+  @override
+  String kidsModeAskNo(String title) {
+    return '$title said not now';
+  }
+
+  @override
+  String get kidsModeAskEnded => 'Nobody answered. You can ask again later.';
+
+  @override
+  String get kidsModeAskFailed => 'The message didn\'t go through. Try again.';
+
+  @override
+  String kidsAskTitle(String name) {
+    return '$name wants to leave Kids Mode';
+  }
+
+  @override
+  String kidsAskBody(String name) {
+    return 'Approving turns off Kids Mode on the device $name is using.';
+  }
+
+  @override
+  String kidsAskApproved(String name) {
+    return 'Kids Mode is turning off for $name';
+  }
+
+  @override
+  String kidsAskDenied(String name) {
+    return 'Kids Mode stays on for $name';
+  }
+
+  @override
+  String kidsAskAlreadyAnswered(String title) {
+    return '$title already answered';
+  }
+
+  @override
+  String get kidsAskGone => 'This ask has ended';
+
+  @override
+  String get kidsAskInKidsMode =>
+      'This device is in Kids Mode, so a grown-up has to answer on their own device.';
+
+  @override
   String kidsModePinToSwitchUser(String name) {
     return 'Ange PIN-koden för barnläget för att växla till $name';
   }
+
+  @override
+  String get kidsPlayerWords => 'Words on screen';
+
+  @override
+  String get kidsPlayerAlmostDone => 'Almost done!';
 
   @override
   String get pinIncorrect => 'Felaktig PIN-kod';
@@ -13254,6 +13357,25 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get themeLayoutRestore => 'Återställ föregående layout';
+
+  @override
+  String get themeLayoutScreens => 'Details Page Layout';
+
+  @override
+  String get themeLayoutMediaBar => 'Media Bar Layout';
+
+  @override
+  String get themeScreenLayouts => 'Use the Theme\'s Layout';
+
+  @override
+  String themeMediaBarLayoutSubtitle(String themeName) {
+    return '$themeName lays out the media bar its own way, in place of the mode above';
+  }
+
+  @override
+  String themeScreenLayoutsSubtitle(String themeName) {
+    return '$themeName lays out this page its own way, in place of the style above';
+  }
 
   @override
   String get themeEditor => 'Temaredigerare';
@@ -16611,6 +16733,13 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get detailUseSeriesThumbnailsSubtitle =>
       'Ersätt alla miniatyrbilder på den klassiska detaljsidan med seriens miniatyrbild';
+
+  @override
+  String get minimalistEpisodeDetails => 'Minimalist Episode Details';
+
+  @override
+  String get minimalistEpisodeDetailsSubtitle =>
+      'Show each episode\'s description, runtime and progress on Minimalist\'s episode cards.';
 
   @override
   String get hideHomeMediaDescription => 'Dölj mediebeskrivningen';

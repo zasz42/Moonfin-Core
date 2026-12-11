@@ -214,11 +214,12 @@ class HomeViewModel extends ChangeNotifier {
     final multiServer = _prefs.get(UserPreferences.enableMultiServerLibraries);
     final merge = _prefs.effectiveMergeContinueWatchingNextUp;
     final blocked = _prefs.get(UserPreferences.blockedParentalRatings);
+    final kids = _prefs.get(UserPreferences.kidsModeEnabled);
     // Offline rows are cached separately so cached online rows never hydrate
     // an offline home (and vice versa).
     final offline = _isOffline;
     final shape = RowDataSource.fieldShapeToken;
-    return '$_serverId|$userId|$sections|$multiServer|$merge|$blocked|offline:$offline|fields:$shape';
+    return '$_serverId|$userId|$sections|$multiServer|$merge|$blocked|kids:$kids|offline:$offline|fields:$shape';
   }
 
   /// Called again when the resume and next up rows refresh on their own, or
@@ -2052,18 +2053,21 @@ class HomeViewModel extends ChangeNotifier {
       await GetIt.instance<GameLibraryRegistry>().refresh();
     }
 
+    bool isGames(AggregatedLibrary lib) =>
+        isGameLibrary(lib.id, lib.collectionType, lib.name);
+
+    // In Kids Mode games are only reachable through My Games.
+    final kidsMode = _prefs.get(UserPreferences.kidsModeEnabled);
     final filteredViews = views.where((lib) {
       final collectionType = lib.collectionType.toLowerCase();
       if (collectionType == 'playlists' ||
           collectionType == 'boxsets' ||
-          collectionType == 'livetv') {
+          collectionType == 'livetv' ||
+          (kidsMode && isGames(lib))) {
         return false;
       }
       return !latestExcludes.contains(lib.id);
     }).toList();
-
-    bool isGames(AggregatedLibrary lib) =>
-        isGameLibrary(lib.id, lib.collectionType, lib.name);
 
     Future<HomeRow?> rowFor(AggregatedLibrary lib) async {
       try {
@@ -2709,6 +2713,37 @@ class HomeViewModel extends ChangeNotifier {
     return [...existing, ...arrivals];
   }
 
+  /// Merges the two resume sources while keeping Continue Watching ahead of
+  /// Next Up. Each source is sorted independently so Next Up last-played dates
+  /// cannot move its entries ahead of Continue Watching. Shared ids keep their
+  /// Continue Watching position, while a dated duplicate can enrich an
+  /// undated copy without moving it.
+  @visibleForTesting
+  static List<AggregatedItem> mergeResumeSources(
+    List<AggregatedItem> existing,
+    List<AggregatedItem> continueWatching,
+    List<AggregatedItem> nextUp,
+  ) {
+    final merged = appendNewArrivals(existing, continueWatching);
+    final positions = {
+      for (var i = 0; i < merged.length; i++) merged[i].id: i,
+    };
+
+    for (final item in nextUp) {
+      final index = positions[item.id];
+      if (index != null &&
+          _lastPlayedOf(merged[index]).isEmpty &&
+          _lastPlayedOf(item).isNotEmpty) {
+        merged[index] = item;
+      }
+    }
+
+    final nextUpOnly = nextUp
+        .where((item) => !positions.containsKey(item.id))
+        .toList();
+    return appendNewArrivals(merged, nextUpOnly);
+  }
+
   /// Returns null rather than throwing, so a caller merging several sources
   /// can keep the ones that answered. The failure is logged because a merged
   /// row that quietly loses one of its sources looks the same as a server with
@@ -2730,10 +2765,11 @@ class HomeViewModel extends ChangeNotifier {
   void _applyMergedResumeRows(HomeRow? resumeRow, HomeRow? nextUpRow) {
     if (resumeRow == null && nextUpRow == null) return;
     _updateIosWidget(playbackOnly: true);
-    final sorted = appendNewArrivals(const [], [
-      ..._prefs.filterContinueWatching(resumeRow?.items ?? const []),
-      ..._prefs.filterNextUp(nextUpRow?.items ?? const []),
-    ]);
+    final sorted = mergeResumeSources(
+      const [],
+      _prefs.filterContinueWatching(resumeRow?.items ?? const []),
+      _prefs.filterNextUp(nextUpRow?.items ?? const []),
+    );
     final existing = _rows.firstWhereOrNull((r) => r.id == 'resume');
     if (existing != null &&
         keepsPagedRow(
@@ -2798,10 +2834,11 @@ class HomeViewModel extends ChangeNotifier {
     if (resumeRow == null && nextUpRow == null) return;
     _rowOffsets[row.id] = offset + _rowPageSize;
 
-    final appended = appendNewArrivals(row.items, [
-      ..._prefs.filterContinueWatching(resumeRow?.items ?? const []),
-      ..._prefs.filterNextUp(nextUpRow?.items ?? const []),
-    ]);
+    final appended = mergeResumeSources(
+      row.items,
+      _prefs.filterContinueWatching(resumeRow?.items ?? const []),
+      _prefs.filterNextUp(nextUpRow?.items ?? const []),
+    );
     final addedNothing = appended.length == row.items.length;
 
     final items = filterEmptyElements(appended);

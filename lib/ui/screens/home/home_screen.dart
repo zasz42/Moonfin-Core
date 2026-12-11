@@ -82,6 +82,7 @@ import '../../widgets/library_row.dart';
 import '../../widgets/media_bar.dart';
 import '../../widgets/mediabar/banner_media_bar.dart';
 import '../../widgets/mediabar/makd_classic.dart';
+import '../../widgets/mediabar/media_bar_layout.dart';
 import '../../widgets/image_source.dart';
 import '../../widgets/media_card.dart';
 import '../../widgets/merged_copy_picker.dart';
@@ -238,6 +239,7 @@ class _HomeShellState extends State<_HomeShell>
   bool _lastRadarrCalendarHideDownloaded = true;
   bool _lastSonarrCalendarHideDownloaded = true;
   DateFormatSetting? _lastDateFormat;
+  bool _lastKidsMode = false;
 
   static const _selectionDelay = Duration(milliseconds: 150);
   static const _backdropDelay = Duration(milliseconds: 200);
@@ -288,6 +290,7 @@ class _HomeShellState extends State<_HomeShell>
     _lastRadarrCalendarHideDownloaded = _userPrefs.get(UserPreferences.radarrCalendarHideDownloaded);
     _lastSonarrCalendarHideDownloaded = _userPrefs.get(UserPreferences.sonarrCalendarHideDownloaded);
     _lastDateFormat = _userPrefs.get(UserPreferences.dateFormat);
+    _lastKidsMode = _userPrefs.get(UserPreferences.kidsModeEnabled);
 
     _pluginSyncService.addListener(_onPluginSyncChanged);
     _userPrefs.addListener(_onPrefsChanged);
@@ -469,6 +472,7 @@ class _HomeShellState extends State<_HomeShell>
     final currentRadarrHideDownloaded = _userPrefs.get(UserPreferences.radarrCalendarHideDownloaded);
     final currentSonarrHideDownloaded = _userPrefs.get(UserPreferences.sonarrCalendarHideDownloaded);
     final currentDateFormat = _userPrefs.get(UserPreferences.dateFormat);
+    final currentKidsMode = _userPrefs.get(UserPreferences.kidsModeEnabled);
 
     if (currentJson != _lastSectionsJson ||
         currentMultiServer != _lastMultiServer ||
@@ -486,7 +490,8 @@ class _HomeShellState extends State<_HomeShell>
         currentShowSonarrDate != _lastSonarrCalendarShowDate ||
         currentRadarrHideDownloaded != _lastRadarrCalendarHideDownloaded ||
         currentSonarrHideDownloaded != _lastSonarrCalendarHideDownloaded ||
-        currentDateFormat != _lastDateFormat) {
+        currentDateFormat != _lastDateFormat ||
+        currentKidsMode != _lastKidsMode) {
       _lastSectionsJson = currentJson;
       _lastMultiServer = currentMultiServer;
       _lastMergeLibraries = currentMergeLibraries;
@@ -504,6 +509,7 @@ class _HomeShellState extends State<_HomeShell>
       _lastRadarrCalendarHideDownloaded = currentRadarrHideDownloaded;
       _lastSonarrCalendarHideDownloaded = currentSonarrHideDownloaded;
       _lastDateFormat = currentDateFormat;
+      _lastKidsMode = currentKidsMode;
 
       _viewModel.refresh();
     }
@@ -1278,7 +1284,7 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   bool _isMediaBarEnabledByMode() {
-    final mode = widget.prefs.get(UserPreferences.mediaBarMode);
+    final mode = widget.prefs.effectiveMediaBarMode;
     return UserPreferences.isMediaBarModeEnabled(mode);
   }
 
@@ -2719,6 +2725,10 @@ class _ContentRowsState extends State<_ContentRows>
     final screenHeight = size.height;
     final screenWidth = size.width;
 
+    if (activeMediaBarLayout(widget.prefs)?.height case final share?) {
+      return screenHeight * share;
+    }
+
     if (_isBannerMode()) {
       if (PlatformDetection.isTV) return 320.0;
       if (!PlatformDetection.useMobileUi) return 240.0;
@@ -2738,9 +2748,7 @@ class _ContentRowsState extends State<_ContentRows>
       return screenHeight;
     }
 
-    final mediaBarMode = UserPreferences.normalizeMediaBarMode(
-      widget.prefs.get(UserPreferences.mediaBarMode),
-    );
+    final mediaBarMode = drawnMediaBarMode(widget.prefs, effective: true);
     if (mediaBarMode == UserPreferences.mediaBarModeMakd) {
       return screenHeight;
     }
@@ -2752,7 +2760,7 @@ class _ContentRowsState extends State<_ContentRows>
   /// over the bottom of the bar.
   double _mediaBarExtent() {
     if (_rowPeek > 0) {
-      return MediaQuery.sizeOf(context).height - _rowPeek;
+      return _peekedBarHeight() - _rowPeek;
     }
     final height = _mediaBarHeight();
     final compactBannerLayout =
@@ -2762,8 +2770,14 @@ class _ContentRowsState extends State<_ContentRows>
     return compactBannerLayout ? (height * (5 / 6)) - 24.0 : height;
   }
 
+  /// How tall the bar draws under a peeking row: the whole screen, or the
+  /// height a theme's tree gives it.
+  double _peekedBarHeight() =>
+      (activeMediaBarLayout(widget.prefs)?.height ?? 1) *
+      MediaQuery.sizeOf(context).height;
+
   /// Places the middle of the first row's artwork on the bottom edge of the
-  /// screen when Peek Home Rows is on. MakD off TV starts the rows at 65%
+  /// bar when Peek Home Rows is on. MakD off TV starts the rows at 65%
   /// instead, and phones only peek under MakD.
   void _computeRowPeek(
     List<HomeRow> rows,
@@ -2773,10 +2787,8 @@ class _ContentRowsState extends State<_ContentRows>
     _rowPeek = 0;
     _rowPeekCover = 0;
     final prefs = widget.prefs;
-    final mode = prefs.get(UserPreferences.mediaBarMode);
-    final makd =
-        UserPreferences.normalizeMediaBarMode(mode) ==
-        UserPreferences.mediaBarModeMakd;
+    final mode = drawnMediaBarMode(prefs, effective: true);
+    final makd = mode == UserPreferences.mediaBarModeMakd;
     // Phones have no Peek Home Rows setting, and MakD's first row always peeks
     // there.
     final peeks = PlatformDetection.useMobileUi
@@ -2896,24 +2908,18 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   bool _isBookshelfMode() {
-    final mode = UserPreferences.normalizeMediaBarMode(
-      widget.prefs.get(UserPreferences.mediaBarMode),
-    );
+    final mode = drawnMediaBarMode(widget.prefs, effective: true);
     return mode == UserPreferences.mediaBarModeBookshelf ||
         mode == UserPreferences.mediaBarModeGallery;
   }
 
   bool _isBannerMode() {
-    final mode = UserPreferences.normalizeMediaBarMode(
-      widget.prefs.get(UserPreferences.mediaBarMode),
-    );
+    final mode = drawnMediaBarMode(widget.prefs, effective: true);
     return mode == UserPreferences.mediaBarModeBanner;
   }
 
   bool _isAyaMode() {
-    final mode = UserPreferences.normalizeMediaBarMode(
-      widget.prefs.get(UserPreferences.mediaBarMode),
-    );
+    final mode = drawnMediaBarMode(widget.prefs, effective: true);
     return mode == UserPreferences.mediaBarModeAya;
   }
 
@@ -5126,9 +5132,7 @@ class _ContentRowsState extends State<_ContentRows>
     final includeMediaBar = _isMediaBarIncluded();
     final bannerMode = _isBannerMode();
     final mediaBarExtent = _mediaBarExtent();
-    final mediaBarMode = UserPreferences.normalizeMediaBarMode(
-      prefs.get(UserPreferences.mediaBarMode),
-    );
+    final mediaBarMode = drawnMediaBarMode(prefs, effective: true);
     // Moonfin and MakD keep their backdrop full height under a peeking row and
     // move their content above it. The other styles shrink to what is left.
     final mediaBarUnderRows =
@@ -5137,7 +5141,7 @@ class _ContentRowsState extends State<_ContentRows>
     final baseMediaBarHeight = _rowPeek == 0
         ? _mediaBarHeight()
         : mediaBarUnderRows
-        ? MediaQuery.sizeOf(context).height
+        ? _peekedBarHeight()
         : MediaQuery.sizeOf(context).height - _rowPeekCover;
     // MF-01 compact TV mode ends the media-bar slot at the compact image's
     // existing lower edge (five-sixths of the original 320px bar). The image

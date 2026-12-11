@@ -582,10 +582,10 @@ class AppLocalizationsFi extends AppLocalizations {
       'Automaattinen toiminto mukautuu laitteeseesi. Valitse Apple tai Material, jos haluat määrittää ulkoasun manuaalisesti.';
 
   @override
-  String get appIcon => 'App Icon';
+  String get appIcon => 'Sovelluksen kuvake';
 
   @override
-  String get appIconClassic => 'Classic';
+  String get appIconClassic => 'Klassinen';
 
   @override
   String get appIconDeepSea => 'Deep Sea';
@@ -594,7 +594,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get appIconPearl => 'Pearl';
 
   @override
-  String get appIconAurora => 'Aurora';
+  String get appIconAurora => 'Aamunkoitto';
 
   @override
   String get appIconDusk => 'Dusk';
@@ -622,7 +622,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get appIconAndroidCloses =>
-      'Moonfin will close to change its icon. Open it again from the new icon.';
+      'Moonfin sulkeutuu, jotta sen kuvake voidaan vaihtaa. Avaa se uudelleen uudesta kuvakkeesta.';
 
   @override
   String get interfaceStyleAutomatic => 'Automaattinen';
@@ -6151,57 +6151,58 @@ class AppLocalizationsFi extends AppLocalizations {
   String get seerrPushDeviceNotRegistered => 'Ei rekisteröity';
 
   @override
-  String get notificationsTitle => 'Notifications';
+  String get notificationsTitle => 'Ilmoitukset';
 
   @override
   String get notificationsSettingsSubtitle =>
-      'Alerts from your server, quiet hours, and history';
+      'Palvelimelta tulevat ilmoitukset, hiljaiset ajat ja historia';
 
   @override
   String get notificationsSeerrLink =>
-      'Choose which request, issue, and library alerts you get';
+      'Valitse, mitä pyyntö, ongelma ja kirjastohälytyksiä haluat vastaanottaa';
 
   @override
-  String get notificationsLibrarySection => 'Library';
+  String get notificationsLibrarySection => 'Kirjasto';
 
   @override
-  String get notificationsNewEpisodes => 'New Episodes';
+  String get notificationsNewEpisodes => 'Uudet jaksot';
 
   @override
   String get notificationsNewEpisodesDescription =>
-      'Movies always notify. Shows you watch are ones you favorited or have started.';
+      'Elokuvat ilmoitetaan aina. Katsomasi sarjat ovat niitä, jotka olet merkinnyt suosikeiksi tai joiden katsomisen olet aloittanut.';
 
   @override
-  String get notificationsNewEpisodesAll => 'All shows';
+  String get notificationsNewEpisodesAll => 'Kaikki sarjat';
 
   @override
-  String get notificationsNewEpisodesWatching => 'Only shows I watch';
+  String get notificationsNewEpisodesWatching =>
+      'Ainoastaan ohjelmat, joita katson';
 
   @override
-  String get notificationsRecordings => 'Recordings';
+  String get notificationsRecordings => 'Tallenteet';
 
   @override
   String get notificationsRecordingsSubtitle =>
-      'When a recording you scheduled finishes or fails';
+      'Kun aikatauluttamasi tallennus päättyy tai epäonnistuu';
 
   @override
-  String get notificationsOtherSection => 'Other';
+  String get notificationsOtherSection => 'Muut';
 
   @override
-  String get quietHours => 'Quiet Hours';
+  String get quietHours => 'Hiljaiset tunnit';
 
   @override
   String get quietHoursSubtitle =>
-      'Hold phone notifications and send one summary when they end';
+      'Pidä puhelimen ilmoitukset odottamassa ja lähetä yksi yhteenveto, kun ne päättyvät';
 
   @override
-  String get quietHoursStart => 'Starts';
+  String get quietHoursStart => 'Alkaa';
 
   @override
-  String get quietHoursEnd => 'Ends';
+  String get quietHoursEnd => 'Päättyy';
 
   @override
-  String get notificationHistory => 'Notification History';
+  String get notificationHistory => 'Ilmoitushistoria';
 
   @override
   String notificationHistoryUnread(num count) {
@@ -6214,14 +6215,14 @@ class AppLocalizationsFi extends AppLocalizations {
       count,
       locale: localeName,
       other: '$countString unread',
-      one: '1 unread',
-      zero: 'Nothing unread',
+      one: '1 lukematon',
+      zero: 'Ei lukemattomia viestejä',
     );
     return '$_temp0';
   }
 
   @override
-  String get notificationHistoryEmpty => 'No notifications yet';
+  String get notificationHistoryEmpty => 'Ilmoituksia ei ole vielä';
 
   @override
   String testNotificationSent(num count) {
@@ -6233,10 +6234,10 @@ class AppLocalizationsFi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString devices',
-      one: '1 device',
+      other: '$countString laitteet',
+      one: '1 laite',
     );
-    return 'Sent to $_temp0.';
+    return 'Lähetetty osoitteeseen $_temp0.';
   }
 
   @override
@@ -6249,8 +6250,9 @@ class AppLocalizationsFi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString devices are no longer registered and were removed.',
-      one: '1 device is no longer registered and was removed.',
+      other:
+          '$countString laitteita ei ole enää rekisteröity, ja ne on poistettu.',
+      one: '1 laite ei ole enää rekisteröity ja se on poistettu.',
     );
     return '$_temp0';
   }
@@ -6265,42 +6267,42 @@ class AppLocalizationsFi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$countString devices couldn\'t be reached.',
-      one: '1 device couldn\'t be reached.',
+      other: '$countString laitteisiin ei saatu yhteyttä.',
+      one: 'Yhteyttä yhteen laitteeseen ei saatu.',
     );
     return '$_temp0';
   }
 
   @override
   String get testNotificationNoDevices =>
-      'In-app notification sent. No devices are registered for push.';
+      'Sovelluksen sisäinen ilmoitus lähetetty. Push-ilmoituksia varten ei ole rekisteröityjä laitteita.';
 
   @override
-  String get notificationChannelGeneral => 'General';
+  String get notificationChannelGeneral => 'Yleiset';
 
   @override
-  String get notificationChannelRequests => 'New requests';
+  String get notificationChannelRequests => 'Uudet pyynnöt';
 
   @override
-  String get notificationChannelRequestUpdates => 'Request updates';
+  String get notificationChannelRequestUpdates => 'Pyydä päivityksiä';
 
   @override
-  String get notificationChannelIssues => 'Issues';
+  String get notificationChannelIssues => 'Ongelmat';
 
   @override
-  String get notificationChannelNewMedia => 'New media';
+  String get notificationChannelNewMedia => 'Uusi media';
 
   @override
-  String get notificationChannelReminders => 'Reminders';
+  String get notificationChannelReminders => 'Muistutukset';
 
   @override
-  String get notificationChannelMessages => 'Server messages';
+  String get notificationChannelMessages => 'Palvelimen viestit';
 
   @override
   String get notificationChannelWatchParty => 'Watch parties';
 
   @override
-  String get notificationChannelRecordings => 'Recordings';
+  String get notificationChannelRecordings => 'Tallenteet';
 
   @override
   String loggedInAs(String username) {
@@ -6709,11 +6711,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get crewSection => 'Tuotantoryhmä';
 
   @override
-  String ageValue(int age) {
-    return 'ikä $age';
-  }
-
-  @override
   String get noRequests => 'Ei pyyntöjä';
 
   @override
@@ -6807,11 +6804,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get requestCollection => 'Pyydä kokoelma';
 
   @override
-  String collectionMoviesSummary(int total, int available) {
-    return '$total elokuvaa · $available saatavilla';
-  }
-
-  @override
   String requestMoviesCount(int count) {
     return 'Pyydä $count elokuvaa';
   }
@@ -6830,10 +6822,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String requestedMoviesPartial(int ok, int total) {
     return 'Pyydettiin $ok/$total elokuvasta';
   }
-
-  @override
-  String get collectionAllRequested =>
-      'Kaikki elokuvat ovat jo saatavilla tai pyydetty';
 
   @override
   String get reportIssue => 'Raportoi';
@@ -12059,9 +12047,126 @@ class AppLocalizationsFi extends AppLocalizations {
       'Syötä PIN-koodisi, jotta voit palauttaa sovelluksen täysversio';
 
   @override
+  String get kidsModeNoPin =>
+      'There\'s no Kids Mode PIN on this device, so Kids Mode stays on. Clearing the app\'s data turns it off.';
+
+  @override
+  String get kidsShowsTitle => 'My Shows';
+
+  @override
+  String get kidsShowsSayIt => 'Say it';
+
+  @override
+  String get kidsShowsSpellIt => 'Spell it';
+
+  @override
+  String get kidsShowsEmpty => 'No shows here yet';
+
+  @override
+  String get kidsSpellPickLetter => 'Pick a letter';
+
+  @override
+  String kidsSpellNoMatch(String letters) {
+    return 'Nothing called “$letters”';
+  }
+
+  @override
+  String get kidsSpellTryAnother => 'Try another letter, or pick one of these';
+
+  @override
+  String get kidsMoviesTitle => 'My Movies';
+
+  @override
+  String get kidsMoviesEmpty => 'No movies here yet';
+
+  @override
+  String get kidsGamesTitle => 'My Games';
+
+  @override
+  String get kidsGamesEmpty => 'No games here yet';
+
+  @override
+  String kidsHomeGreeting(String name) {
+    return 'Hi, $name!';
+  }
+
+  @override
+  String kidsModeAsk(String names) {
+    return 'Ask $names';
+  }
+
+  @override
+  String get kidsModeAskSubtitle =>
+      'Sends them a message to turn off Kids Mode';
+
+  @override
+  String kidsModeAskOr(String first, String last) {
+    return '$first or $last';
+  }
+
+  @override
+  String kidsModeAskWaiting(String names) {
+    return 'Waiting for $names to answer';
+  }
+
+  @override
+  String kidsModeAskYes(String title) {
+    return '$title said yes';
+  }
+
+  @override
+  String kidsModeAskNo(String title) {
+    return '$title said not now';
+  }
+
+  @override
+  String get kidsModeAskEnded => 'Nobody answered. You can ask again later.';
+
+  @override
+  String get kidsModeAskFailed => 'The message didn\'t go through. Try again.';
+
+  @override
+  String kidsAskTitle(String name) {
+    return '$name wants to leave Kids Mode';
+  }
+
+  @override
+  String kidsAskBody(String name) {
+    return 'Approving turns off Kids Mode on the device $name is using.';
+  }
+
+  @override
+  String kidsAskApproved(String name) {
+    return 'Kids Mode is turning off for $name';
+  }
+
+  @override
+  String kidsAskDenied(String name) {
+    return 'Kids Mode stays on for $name';
+  }
+
+  @override
+  String kidsAskAlreadyAnswered(String title) {
+    return '$title already answered';
+  }
+
+  @override
+  String get kidsAskGone => 'This ask has ended';
+
+  @override
+  String get kidsAskInKidsMode =>
+      'This device is in Kids Mode, so a grown-up has to answer on their own device.';
+
+  @override
   String kidsModePinToSwitchUser(String name) {
     return 'Syötä lastentilan PIN-koodi siirtyäksesi $name:iin';
   }
+
+  @override
+  String get kidsPlayerWords => 'Words on screen';
+
+  @override
+  String get kidsPlayerAlmostDone => 'Almost done!';
 
   @override
   String get pinIncorrect => 'Väärä PIN koodi';
@@ -13248,6 +13353,25 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get themeLayoutRestore => 'Palauta edellinen asettelu';
+
+  @override
+  String get themeLayoutScreens => 'Details Page Layout';
+
+  @override
+  String get themeLayoutMediaBar => 'Media Bar Layout';
+
+  @override
+  String get themeScreenLayouts => 'Use the Theme\'s Layout';
+
+  @override
+  String themeMediaBarLayoutSubtitle(String themeName) {
+    return '$themeName lays out the media bar its own way, in place of the mode above';
+  }
+
+  @override
+  String themeScreenLayoutsSubtitle(String themeName) {
+    return '$themeName lays out this page its own way, in place of the style above';
+  }
 
   @override
   String get themeEditor => 'Teeman editori';
@@ -16609,6 +16733,13 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get detailUseSeriesThumbnailsSubtitle =>
       'Korvaa kaikki Classic-tiedotussivun pikkukuvat sarjan pikkukuvalla';
+
+  @override
+  String get minimalistEpisodeDetails => 'Minimalist Episode Details';
+
+  @override
+  String get minimalistEpisodeDetailsSubtitle =>
+      'Show each episode\'s description, runtime and progress on Minimalist\'s episode cards.';
 
   @override
   String get hideHomeMediaDescription => 'Piilota median kuvaus';

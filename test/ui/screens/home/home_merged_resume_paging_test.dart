@@ -83,6 +83,45 @@ void main() {
       expect(identical(merged.first, nextUp), isTrue);
     });
 
+    test('keeps Continue Watching ahead of newer Next Up items', () {
+      final merged = HomeViewModel.mergeResumeSources(
+        const [],
+        [
+          item('continue-older', lastPlayed: '2026-01-01T00:00:00Z'),
+          item('continue-newer', lastPlayed: '2026-02-01T00:00:00Z'),
+        ],
+        [
+          item('next-up-newest', lastPlayed: '2026-12-01T00:00:00Z'),
+          item('next-up-older', lastPlayed: '2026-03-01T00:00:00Z'),
+        ],
+      );
+
+      expect(idsOf(merged), [
+        'continue-newer',
+        'continue-older',
+        'next-up-newest',
+        'next-up-older',
+      ]);
+    });
+
+    test('deduplicates across sources without moving Continue Watching', () {
+      final continueWatching = item('shared');
+      final nextUp = item('shared', lastPlayed: '2026-12-01T00:00:00Z');
+
+      final merged = HomeViewModel.mergeResumeSources(
+        const [],
+        [continueWatching, item('continue-other')],
+        [nextUp, item('next-up-only', lastPlayed: '2026-11-01T00:00:00Z')],
+      );
+
+      expect(idsOf(merged), [
+        'shared',
+        'continue-other',
+        'next-up-only',
+      ]);
+      expect(identical(merged.first, nextUp), isTrue);
+    });
+
     test('an item the user never played goes last', () {
       final incoming = [
         item('undated'),
