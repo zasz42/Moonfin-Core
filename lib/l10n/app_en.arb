@@ -282,6 +282,50 @@
   "@profilePictureFailed": {
     "description": "Error under the signed-in profile in the Switch User screen when changing or removing its picture failed"
   },
+  "avatarPickerTitle": "Choose an avatar",
+  "@avatarPickerTitle": {
+    "description": "Menu item on the signed-in profile in the Switch User screen, and the title of the picker it opens, which lists the drawn avatars the server offers as profile pictures"
+  },
+  "avatarPickerSubtitle": "This becomes your profile picture on this server.",
+  "@avatarPickerSubtitle": {
+    "description": "Line under the title of the avatar picker"
+  },
+  "avatarPickerPeople": "People",
+  "@avatarPickerPeople": {
+    "description": "Tab in the avatar picker that shows the avatars of drawn people"
+  },
+  "avatarPickerAnimals": "Animals",
+  "@avatarPickerAnimals": {
+    "description": "Tab in the avatar picker that shows the avatars of drawn animals"
+  },
+  "avatarPickerUse": "Use this avatar",
+  "@avatarPickerUse": {
+    "description": "Button in the avatar picker that makes the chosen avatar the profile picture. On TV it's the hint beside the OK key"
+  },
+  "avatarPickerUpdated": "Profile picture updated",
+  "@avatarPickerUpdated": {
+    "description": "Confirmation in the avatar picker after the new profile picture was saved"
+  },
+  "avatarPickerUploadPhoto": "Upload a photo",
+  "@avatarPickerUploadPhoto": {
+    "description": "Button in the avatar picker that opens a file picker to use a photo instead"
+  },
+  "avatarPickerNow": "Now",
+  "@avatarPickerNow": {
+    "description": "Caption under the current profile picture in the avatar picker, beside the new one"
+  },
+  "avatarPickerNew": "New",
+  "@avatarPickerNew": {
+    "description": "Caption under the chosen avatar in the avatar picker, beside the current picture"
+  },
+  "avatarPickerYourPicture": "Your picture now",
+  "@avatarPickerYourPicture": {
+    "description": "Caption beside the current profile picture in the TV avatar picker"
+  },
+  "avatarPickerKeepCurrent": "Keep your current picture",
+  "@avatarPickerKeepCurrent": {
+    "description": "Hint beside the Back key in the TV avatar picker, which closes it without changes"
+  },
   "addUser": "Add User",
   "@addUser": {
     "description": "Button to add a new user on the server screen"
@@ -4196,6 +4240,15 @@
       }
     }
   },
+  "seasonEpisodeRangeLabel": "S{season} E{first}-{last}",
+  "@seasonEpisodeRangeLabel": {
+    "description": "Season and episode label for one file holding several episodes, like S1 E1-2",
+    "placeholders": {
+      "season": {"type": "int"},
+      "first": {"type": "int"},
+      "last": {"type": "int"}
+    }
+  },
   "episodeNumber": "Episode {number}",
   "@episodeNumber": {
     "description": "Episode label with number",
@@ -4203,6 +4256,14 @@
       "number": {
         "type": "int"
       }
+    }
+  },
+  "episodeRangeLabel": "Episode {first}-{last}",
+  "@episodeRangeLabel": {
+    "description": "Episode label for one file holding several episodes, like Episode 1-2",
+    "placeholders": {
+      "first": {"type": "int"},
+      "last": {"type": "int"}
     }
   },
   "seriesNotFound": "Series not found",
@@ -6597,6 +6658,14 @@
   "navbarColor": "Navbar Color",
   "@navbarColor": {
     "description": "Setting for navbar color"
+  },
+  "mediaBarOverlayColor": "Overlay Color",
+  "@mediaBarOverlayColor": {
+    "description": "Media bar setting for the color the bar tints its info card and wash with"
+  },
+  "mediaBarOverlayOpacity": "Overlay Opacity",
+  "@mediaBarOverlayOpacity": {
+    "description": "Media bar setting for how strong the overlay color is"
   },
   "gray": "Gray",
   "@gray": {
@@ -11837,6 +11906,10 @@
   "@contextMenuRemoveFromFavorites": {
     "description": "Context menu action to remove an item from favorites"
   },
+  "contextMenuGoToSeason": "Go to Season",
+  "@contextMenuGoToSeason": {
+    "description": "Context menu action to navigate to the season of an episode"
+  },
   "contextMenuGoToSeries": "Go to Series",
   "@contextMenuGoToSeries": {
     "description": "Context menu action to navigate to the parent series of an episode"
@@ -15032,7 +15105,7 @@
   "transcodeVideoResolutionNotSupported": "Video resolution is not supported by this device.",
   "transcodeVideoBitDepthNotSupported": "Video bit depth is not supported.",
   "transcodeVideoFramerateNotSupported": "Video framerate is not supported.",
-  "transcodeContainerBitrateExceedsLimit": "File bitrate exceeds player streaming limit.",
+  "transcodeContainerBitrateExceedsLimit": "File bitrate exceeds the streaming limit.",
   "transcodeVideoBitrateExceedsLimit": "Video bitrate exceeds streaming limit.",
   "transcodeAudioBitrateExceedsLimit": "Audio bitrate exceeds streaming limit.",
   "transcodeAudioChannelsNotSupported": "Number of audio channels is not supported.",
@@ -15061,7 +15134,12 @@
   "@transcodeBitrateExceededWithValues": {
     "placeholders": { "fileBitrate": { "type": "String" }, "maxBitrate": { "type": "String" } }
   },
-  "transcodeBitrateHint": "Tip: Increase 'Maximum Bitrate' in Playback settings to allow direct streaming.",
+  "transcodeServerBitrateExceededWithValues": "File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).",
+  "@transcodeServerBitrateExceededWithValues": {
+    "description": "Reason a file can't direct play: its bitrate is above the server's own limit",
+    "placeholders": { "fileBitrate": { "type": "String" }, "maxBitrate": { "type": "String" } }
+  },
+  "transcodeBitrateHint": "Tip: Increase 'Max Streaming Bitrate' in Playback settings to allow direct streaming.",
   "transcodeResolutionHint": "Tip: Increase 'Maximum Resolution' in Playback settings to allow direct streaming.",
   "transcodeVideoRangeNotSupported": "Video dynamic range (e.g. Dolby Vision / HDR) is not supported by this display.",
   "transcodeDolbyVisionProfile7ElDisabled": "Dolby Vision Profile 7 enhancement layer direct play is disabled.",
@@ -15821,11 +15899,28 @@
       "episode": {"type": "int"}
     }
   },
+  "marqueeSeasonEpisodeRange": "S{season} · E{first}-{last}",
+  "@marqueeSeasonEpisodeRange": {
+    "description": "Short season and episode number for one file holding several episodes, on the Marquee details page, like S2 · E3-4",
+    "placeholders": {
+      "season": {"type": "int"},
+      "first": {"type": "int"},
+      "last": {"type": "int"}
+    }
+  },
   "marqueeEpisodeNumber": "E{episode}",
   "@marqueeEpisodeNumber": {
     "description": "Short episode number before an episode's name in the Marquee phone episode list, like E4",
     "placeholders": {
       "episode": {"type": "int"}
+    }
+  },
+  "marqueeEpisodeRange": "E{first}-{last}",
+  "@marqueeEpisodeRange": {
+    "description": "Short episode number for one file holding several episodes, before its name in the Marquee phone episode list, like E1-2",
+    "placeholders": {
+      "first": {"type": "int"},
+      "last": {"type": "int"}
     }
   },
   "marqueeDirectPlayYes": "Direct Play on this device",
@@ -17300,6 +17395,22 @@
   "playbackInfoNoteTranscodeUnknown": "The server is converting this file so this device can play it.",
   "@playbackInfoNoteTranscodeUnknown": {
     "description": "Playback information note under the play method for a transcode when it isn't known what is converted"
+  },
+  "playbackInfoNoteTranscodeVideoBitrate": "The server is converting the video to stay under the streaming limit.",
+  "@playbackInfoNoteTranscodeVideoBitrate": {
+    "description": "Playback information note under the play method when only the video is transcoded and the bitrate is the only reason"
+  },
+  "playbackInfoNoteTranscodeAudioBitrate": "The server is converting the audio to stay under the streaming limit.",
+  "@playbackInfoNoteTranscodeAudioBitrate": {
+    "description": "Playback information note under the play method when only the audio is transcoded and the bitrate is the only reason"
+  },
+  "playbackInfoNoteTranscodeBothBitrate": "The server is converting the video and audio to stay under the streaming limit.",
+  "@playbackInfoNoteTranscodeBothBitrate": {
+    "description": "Playback information note under the play method when the video and the audio are transcoded and the bitrate is the only reason"
+  },
+  "playbackInfoNoteTranscodeUnknownBitrate": "The server is converting this file to stay under the streaming limit.",
+  "@playbackInfoNoteTranscodeUnknownBitrate": {
+    "description": "Playback information note under the play method for a transcode when the bitrate is the only reason and it isn't known what is converted"
   },
   "playbackInfoNoteOffline": "Playing a downloaded copy.",
   "@playbackInfoNoteOffline": {

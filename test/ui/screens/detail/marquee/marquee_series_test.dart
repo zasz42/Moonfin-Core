@@ -2454,7 +2454,6 @@ void main() {
     );
     expect(card.externalIsFocused, isTrue);
     expect(card.cardFocusExpansion, isFalse);
-    expect(card.suppressFocusGlow, isTrue);
     expect(card.focusColor!.a, lessThan(1));
 
     await tester.pumpWidget(const SizedBox.shrink());

@@ -483,10 +483,7 @@ class _ExpandableBiographyState extends State<ExpandableBiography> {
       subtitle: item.personRole ?? item.productionYear?.toString(),
     );
   }
-  final episode = switch ((item.parentIndexNumber, item.indexNumber)) {
-    (final season?, final episode?) => 'S$season:E$episode',
-    _ => null,
-  };
+  final episode = item.seasonEpisodeCode;
   return (
     title: item.seriesName ?? item.name,
     subtitle: episode != null ? '$episode - ${item.name}' : item.name,
@@ -638,7 +635,6 @@ class SeerrAppearancesRow extends StatelessWidget {
         _kDetailRowTopInset +
         (isMobile ? 240.0 : cardHeight + (56 * metadataScale));
     final focusColor = Color(prefs.get(UserPreferences.focusColor).colorValue);
-    final suppressFocusGlow = ThemeRegistry.active.borders.focusGlow.isNotEmpty;
     final separatorWidth = isMobile ? 8.0 : 12 * desktopScale;
 
     return SizedBox(
@@ -663,7 +659,6 @@ class SeerrAppearancesRow extends StatelessWidget {
             aspectRatio: 2 / 3,
             focusColor: focusColor,
             cardFocusExpansion: detailCardFocusExpansion,
-            suppressFocusGlow: suppressFocusGlow,
             seerrMediaType: item.mediaType,
             seerrStatus: item.mediaInfo?.status,
             focusNode: index == 0 ? firstFocusNode : null,
@@ -718,7 +713,6 @@ class SeerrCrewCreditsRow extends StatelessWidget {
         _kDetailRowTopInset +
         (isMobile ? 240.0 : cardHeight + (56 * metadataScale));
     final focusColor = Color(prefs.get(UserPreferences.focusColor).colorValue);
-    final suppressFocusGlow = ThemeRegistry.active.borders.focusGlow.isNotEmpty;
 
     return SizedBox(
       height: rowHeight,
@@ -743,7 +737,6 @@ class SeerrCrewCreditsRow extends StatelessWidget {
             aspectRatio: 2 / 3,
             focusColor: focusColor,
             cardFocusExpansion: detailCardFocusExpansion,
-            suppressFocusGlow: suppressFocusGlow,
             seerrMediaType: item.mediaType,
             seerrStatus: item.mediaInfo?.status,
             focusNode: index == 0 ? firstFocusNode : null,

@@ -73,7 +73,7 @@ class DetailPosterImage extends StatelessWidget {
               right: 6,
               child: MediaWatchedBadge(size: 26),
             ),
-          if ((item.playedPercentage ?? 0) > 0)
+          if (showsProgressBar(item.playedPercentage))
             Positioned(
               left: 6,
               right: 6,
@@ -159,7 +159,7 @@ class _EpisodeThumbnail extends StatelessWidget {
               right: 6,
               child: MediaWatchedBadge(size: 24),
             ),
-          if ((item.playedPercentage ?? 0) > 0)
+          if (showsProgressBar(item.playedPercentage))
             Positioned(
               left: 6,
               right: 6,

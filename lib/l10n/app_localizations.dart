@@ -538,6 +538,72 @@ abstract class AppLocalizations {
   /// **'Couldn\'t update the profile picture'**
   String get profilePictureFailed;
 
+  /// Menu item on the signed-in profile in the Switch User screen, and the title of the picker it opens, which lists the drawn avatars the server offers as profile pictures
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an avatar'**
+  String get avatarPickerTitle;
+
+  /// Line under the title of the avatar picker
+  ///
+  /// In en, this message translates to:
+  /// **'This becomes your profile picture on this server.'**
+  String get avatarPickerSubtitle;
+
+  /// Tab in the avatar picker that shows the avatars of drawn people
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get avatarPickerPeople;
+
+  /// Tab in the avatar picker that shows the avatars of drawn animals
+  ///
+  /// In en, this message translates to:
+  /// **'Animals'**
+  String get avatarPickerAnimals;
+
+  /// Button in the avatar picker that makes the chosen avatar the profile picture. On TV it's the hint beside the OK key
+  ///
+  /// In en, this message translates to:
+  /// **'Use this avatar'**
+  String get avatarPickerUse;
+
+  /// Confirmation in the avatar picker after the new profile picture was saved
+  ///
+  /// In en, this message translates to:
+  /// **'Profile picture updated'**
+  String get avatarPickerUpdated;
+
+  /// Button in the avatar picker that opens a file picker to use a photo instead
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a photo'**
+  String get avatarPickerUploadPhoto;
+
+  /// Caption under the current profile picture in the avatar picker, beside the new one
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get avatarPickerNow;
+
+  /// Caption under the chosen avatar in the avatar picker, beside the current picture
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get avatarPickerNew;
+
+  /// Caption beside the current profile picture in the TV avatar picker
+  ///
+  /// In en, this message translates to:
+  /// **'Your picture now'**
+  String get avatarPickerYourPicture;
+
+  /// Hint beside the Back key in the TV avatar picker, which closes it without changes
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your current picture'**
+  String get avatarPickerKeepCurrent;
+
   /// Button to add a new user on the server screen
   ///
   /// In en, this message translates to:
@@ -5362,11 +5428,23 @@ abstract class AppLocalizations {
   /// **'S{season} E{episode}'**
   String seasonEpisodeLabel(int season, int episode);
 
+  /// Season and episode label for one file holding several episodes, like S1 E1-2
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} E{first}-{last}'**
+  String seasonEpisodeRangeLabel(int season, int first, int last);
+
   /// Episode label with number
   ///
   /// In en, this message translates to:
   /// **'Episode {number}'**
   String episodeNumber(int number);
+
+  /// Episode label for one file holding several episodes, like Episode 1-2
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {first}-{last}'**
+  String episodeRangeLabel(int first, int last);
 
   /// Shown when a series cannot be found
   ///
@@ -8817,6 +8895,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Navbar Color'**
   String get navbarColor;
+
+  /// Media bar setting for the color the bar tints its info card and wash with
+  ///
+  /// In en, this message translates to:
+  /// **'Overlay Color'**
+  String get mediaBarOverlayColor;
+
+  /// Media bar setting for how strong the overlay color is
+  ///
+  /// In en, this message translates to:
+  /// **'Overlay Opacity'**
+  String get mediaBarOverlayOpacity;
 
   /// Color: gray
   ///
@@ -21664,6 +21754,12 @@ abstract class AppLocalizations {
   /// **'Remove from Favorites'**
   String get contextMenuRemoveFromFavorites;
 
+  /// Context menu action to navigate to the season of an episode
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Season'**
+  String get contextMenuGoToSeason;
+
   /// Context menu action to navigate to the parent series of an episode
   ///
   /// In en, this message translates to:
@@ -27757,7 +27853,7 @@ abstract class AppLocalizations {
   /// No description provided for @transcodeContainerBitrateExceedsLimit.
   ///
   /// In en, this message translates to:
-  /// **'File bitrate exceeds player streaming limit.'**
+  /// **'File bitrate exceeds the streaming limit.'**
   String get transcodeContainerBitrateExceedsLimit;
 
   /// No description provided for @transcodeVideoBitrateExceedsLimit.
@@ -27841,10 +27937,19 @@ abstract class AppLocalizations {
     String maxBitrate,
   );
 
+  /// Reason a file can't direct play: its bitrate is above the server's own limit
+  ///
+  /// In en, this message translates to:
+  /// **'File bitrate ({fileBitrate}) exceeds the streaming limit set on the server ({maxBitrate}).'**
+  String transcodeServerBitrateExceededWithValues(
+    String fileBitrate,
+    String maxBitrate,
+  );
+
   /// No description provided for @transcodeBitrateHint.
   ///
   /// In en, this message translates to:
-  /// **'Tip: Increase \'Maximum Bitrate\' in Playback settings to allow direct streaming.'**
+  /// **'Tip: Increase \'Max Streaming Bitrate\' in Playback settings to allow direct streaming.'**
   String get transcodeBitrateHint;
 
   /// No description provided for @transcodeResolutionHint.
@@ -29107,11 +29212,23 @@ abstract class AppLocalizations {
   /// **'S{season} · E{episode}'**
   String marqueeSeasonEpisode(int season, int episode);
 
+  /// Short season and episode number for one file holding several episodes, on the Marquee details page, like S2 · E3-4
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} · E{first}-{last}'**
+  String marqueeSeasonEpisodeRange(int season, int first, int last);
+
   /// Short episode number before an episode's name in the Marquee phone episode list, like E4
   ///
   /// In en, this message translates to:
   /// **'E{episode}'**
   String marqueeEpisodeNumber(int episode);
+
+  /// Short episode number for one file holding several episodes, before its name in the Marquee phone episode list, like E1-2
+  ///
+  /// In en, this message translates to:
+  /// **'E{first}-{last}'**
+  String marqueeEpisodeRange(int first, int last);
 
   /// Chip in the Details tab of the Marquee details page when this device plays the file as it is
   ///
@@ -30980,6 +31097,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server is converting this file so this device can play it.'**
   String get playbackInfoNoteTranscodeUnknown;
+
+  /// Playback information note under the play method when only the video is transcoded and the bitrate is the only reason
+  ///
+  /// In en, this message translates to:
+  /// **'The server is converting the video to stay under the streaming limit.'**
+  String get playbackInfoNoteTranscodeVideoBitrate;
+
+  /// Playback information note under the play method when only the audio is transcoded and the bitrate is the only reason
+  ///
+  /// In en, this message translates to:
+  /// **'The server is converting the audio to stay under the streaming limit.'**
+  String get playbackInfoNoteTranscodeAudioBitrate;
+
+  /// Playback information note under the play method when the video and the audio are transcoded and the bitrate is the only reason
+  ///
+  /// In en, this message translates to:
+  /// **'The server is converting the video and audio to stay under the streaming limit.'**
+  String get playbackInfoNoteTranscodeBothBitrate;
+
+  /// Playback information note under the play method for a transcode when the bitrate is the only reason and it isn't known what is converted
+  ///
+  /// In en, this message translates to:
+  /// **'The server is converting this file to stay under the streaming limit.'**
+  String get playbackInfoNoteTranscodeUnknownBitrate;
 
   /// Playback information note under the play method when a download plays
   ///

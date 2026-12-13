@@ -237,7 +237,6 @@ class SpotlightMediaGridSection extends StatelessWidget {
                       focusNode: i == 0 ? firstFocusNode : null,
                       focusColor: focusColor,
                       cardFocusExpansion: detailCardFocusExpansion,
-                      suppressFocusGlow: edgeGlow,
                       watchedBehavior: isSeerrItem
                           ? WatchedIndicatorBehavior.never
                           : watchedBehavior,
@@ -318,7 +317,6 @@ class SpotlightSeerrGridSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final edgeGlow = AppColorScheme.edgeGlow;
     final focusColor = Color(prefs.get(UserPreferences.focusColor).colorValue);
 
     return LayoutBuilder(
@@ -354,7 +352,6 @@ class SpotlightSeerrGridSection extends StatelessWidget {
                       focusNode: i == 0 ? firstFocusNode : null,
                       focusColor: focusColor,
                       cardFocusExpansion: detailCardFocusExpansion,
-                      suppressFocusGlow: edgeGlow,
                       seerrMediaType: entry.mediaType,
                       seerrStatus: entry.mediaInfo?.status,
                       onFocus: () => spotlightScrollCellIntoView(cellContext),

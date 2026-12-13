@@ -41,9 +41,11 @@ import '../../../widgets/top_toolbar.dart';
 import '../detail_layout_metrics.dart';
 import '../detail_page.dart';
 import '../item_detail_screen.dart';
+import '../open_season_page.dart';
 import '../play_item_on_screen.dart';
 import '../../../../util/original_title.dart';
 import '../detail_hold.dart';
+import '../../../../util/episode_labels.dart';
 
 enum _Tab {
   overview,
@@ -54,6 +56,7 @@ enum _Tab {
   extras,
   chapters,
   related,
+  collections,
   seerr,
   details,
 }
@@ -394,6 +397,10 @@ class _FrostDetailContentState extends State<FrostDetailContent>
               _vm.similar.isNotEmpty) ||
           (seerrPosters && (seerrOnly || phone)))
         _Tab.related,
+      if (!seerrOnly &&
+          sections.shows(DetailSection.collections) &&
+          _vm.parentCollections.isNotEmpty)
+        _Tab.collections,
       if (!seerrOnly && !phone && _segs(_Tab.seerr, pieces).isNotEmpty)
         _Tab.seerr,
       _Tab.details,
@@ -413,6 +420,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         _Tab.extras => l10n.extras,
         _Tab.chapters => l10n.chapters,
         _Tab.related => short ? l10n.similar : l10n.moreLikeThis,
+        _Tab.collections => l10n.collections,
         _Tab.seerr => _seerrLabel,
         _Tab.details => l10n.details,
       };
@@ -420,7 +428,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
   Widget _tabIcon(_Tab tab) {
     final icon = switch (tab) {
       _Tab.overview => Icons.smart_display_outlined,
-      _Tab.items => Icons.collections_bookmark_outlined,
+      _Tab.items || _Tab.collections => DetailSection.collections.icon,
       _Tab.episodes => Icons.format_list_bulleted,
       _Tab.seasons => Icons.layers_outlined,
       _Tab.cast => Icons.people_outline,
@@ -573,15 +581,19 @@ class _FrostDetailContentState extends State<FrostDetailContent>
         context.push(Destinations.item(item.id, serverId: item.serverId)),
   );
 
-  /// A collection's own titles in one run, its movies first. The ones only
-  /// Seerr has carry their request status and open Seerr's page.
   List<_Poster> _collectionPosters() => [
-    for (final (_, _, items) in collectionGroups(
-      _vm,
-      widget.prefs,
-      AppLocalizations.of(context),
-    ))
-      for (final item in items) _itemPoster(item),
+    if (_tab == _Tab.collections)
+      for (final collection in _vm.parentCollections) ...[
+        _libraryPoster(collection.boxSetItem),
+        for (final item in collection.items) _libraryPoster(item),
+      ]
+    else
+      for (final (_, _, items) in collectionGroups(
+        _vm,
+        widget.prefs,
+        AppLocalizations.of(context),
+      ))
+        for (final item in items) _itemPoster(item),
   ];
 
   List<SeerrDiscoverItem> _seerrItems(_Seg seg, SeerrDetailPieces pieces) =>
@@ -1234,7 +1246,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       _Tab.chapters => area(
         Align(alignment: Alignment.topLeft, child: _chaptersRow(item)),
       ),
-      _Tab.items => area(
+      _Tab.items || _Tab.collections => area(
         _scroll(
           _posterGrid(
             _collectionPosters(),
@@ -1506,28 +1518,24 @@ class _FrostDetailContentState extends State<FrostDetailContent>
             },
             onUp: _toNavbar,
             onDown: _toActions,
-            builder: (context, focused) => AnimatedScale(
-              scale: focused ? 1.02 : 1,
+            builder: (context, focused) => AnimatedContainer(
               duration: _duration,
-              child: AnimatedContainer(
-                duration: _duration,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: focused ? _platter : Colors.transparent,
-                  borderRadius: AppRadius.circular(20),
-                ),
-                child: Text(
-                  overview,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _ink(0.9),
-                    fontSize: 18,
-                    height: 1.44,
-                  ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: focused ? _platter : Colors.transparent,
+                borderRadius: AppRadius.circular(20),
+              ),
+              child: Text(
+                overview,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: _ink(0.9),
+                  fontSize: 18,
+                  height: 1.44,
                 ),
               ),
             ),
@@ -1866,11 +1874,18 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           number == 0 ? l10n.specials : l10n.seasonNumber(number),
       ],
       selected: numbers.indexOf(_shownSeason!),
-      onPick: (index) => setState(() {
-        _season = numbers[index];
-        _memory.remove(_Tab.episodes);
-        _showStartEpisode = true;
-      }),
+      onPick: (index) {
+        final number = numbers[index];
+        if (number == _shownSeason) {
+          openSeasonPage(context, _vm, number);
+          return;
+        }
+        setState(() {
+          _season = number;
+          _memory.remove(_Tab.episodes);
+          _showStartEpisode = true;
+        });
+      },
       onDown: () => _node(_Tab.episodes, _startEpisode()).requestFocus(),
       phone: phone,
     );
@@ -1910,9 +1925,9 @@ class _FrostDetailContentState extends State<FrostDetailContent>
           );
     final runtime = episode.runtime;
     final resume = resumeLine(episode, l10n);
-    final number = episode.indexNumber;
+    final number = episode.episodeLabel(l10n);
     final caps = [
-      if (number != null) l10n.episodeNumber(number).toUpperCase(),
+      if (number != null) number.toUpperCase(),
       if (phone && runtime != null) formatRuntimeShort(runtime).toUpperCase(),
     ].join(' · ');
     final overview = detailOverview(
@@ -2860,6 +2875,7 @@ class _FrostDetailContentState extends State<FrostDetailContent>
       case _Tab.chapters:
         return _chaptersRow(item);
       case _Tab.items:
+      case _Tab.collections:
         return _posterGrid(
           _collectionPosters(),
           columns: 3,

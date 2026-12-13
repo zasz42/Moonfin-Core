@@ -103,6 +103,7 @@ String _layoutLabel(AppLocalizations l10n, String key) => switch (key) {
   'bookLibraryStyle' => l10n.bookLibraryStyle,
   'calendarStyle' => l10n.calendarSettingsStyle,
   'mediaBarMode' => l10n.mediaBarMode,
+  'mediaBarRowPeek' => l10n.peekHomeRows,
   'homeBackdropStyle' => l10n.homeScreenBackdrop,
   'detailsBackdropEnabled' => l10n.detailsScreenBackdrop,
   'detailsScreenBlur' => l10n.detailsBackgroundBlur,

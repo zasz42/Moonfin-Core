@@ -204,6 +204,40 @@ class AppLocalizationsFi extends AppLocalizations {
   String get profilePictureFailed => 'Profiilikuvaa ei voitu päivittää';
 
   @override
+  String get avatarPickerTitle => 'Choose an avatar';
+
+  @override
+  String get avatarPickerSubtitle =>
+      'This becomes your profile picture on this server.';
+
+  @override
+  String get avatarPickerPeople => 'Henkilöt';
+
+  @override
+  String get avatarPickerAnimals => 'Animals';
+
+  @override
+  String get avatarPickerUse => 'Use this avatar';
+
+  @override
+  String get avatarPickerUpdated => 'Profile picture updated';
+
+  @override
+  String get avatarPickerUploadPhoto => 'Upload a photo';
+
+  @override
+  String get avatarPickerNow => 'Nyt';
+
+  @override
+  String get avatarPickerNew => 'Uusi';
+
+  @override
+  String get avatarPickerYourPicture => 'Your picture now';
+
+  @override
+  String get avatarPickerKeepCurrent => 'Keep your current picture';
+
+  @override
   String get addUser => 'Lisää Käyttäjä';
 
   @override
@@ -3095,8 +3129,18 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String seasonEpisodeRangeLabel(int season, int first, int last) {
+    return 'S$season E$first-$last';
+  }
+
+  @override
   String episodeNumber(int number) {
     return 'Jakso $number';
+  }
+
+  @override
+  String episodeRangeLabel(int first, int last) {
+    return 'Episode $first-$last';
   }
 
   @override
@@ -5025,6 +5069,12 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get navbarColor => 'Navipalkin Väri';
+
+  @override
+  String get mediaBarOverlayColor => 'Peittoväri';
+
+  @override
+  String get mediaBarOverlayOpacity => 'Peittokuvan läpinäkyvyys';
 
   @override
   String get gray => 'Harmaa';
@@ -12048,114 +12098,116 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get kidsModeNoPin =>
-      'There\'s no Kids Mode PIN on this device, so Kids Mode stays on. Clearing the app\'s data turns it off.';
+      'Tässä laitteessa ei ole Lasten tila PIN-koodia, joten Lasten tila pysyy päällä. Sovelluksen tietojen tyhjentäminen sammuttaa sen.';
 
   @override
-  String get kidsShowsTitle => 'My Shows';
+  String get kidsShowsTitle => 'Omat ohjelmani';
 
   @override
-  String get kidsShowsSayIt => 'Say it';
+  String get kidsShowsSayIt => 'Sano se';
 
   @override
-  String get kidsShowsSpellIt => 'Spell it';
+  String get kidsShowsSpellIt => 'Tavaa se';
 
   @override
-  String get kidsShowsEmpty => 'No shows here yet';
+  String get kidsShowsEmpty => 'Täällä ei ole vielä esityksiä';
 
   @override
-  String get kidsSpellPickLetter => 'Pick a letter';
+  String get kidsSpellPickLetter => 'Valitse kirjain';
 
   @override
   String kidsSpellNoMatch(String letters) {
-    return 'Nothing called “$letters”';
+    return 'Ei mitään nimeltä “$letters”';
   }
 
   @override
-  String get kidsSpellTryAnother => 'Try another letter, or pick one of these';
+  String get kidsSpellTryAnother =>
+      'Kokeile toista kirjainta tai valitse jokin näistä';
 
   @override
-  String get kidsMoviesTitle => 'My Movies';
+  String get kidsMoviesTitle => 'Omat elokuvat';
 
   @override
-  String get kidsMoviesEmpty => 'No movies here yet';
+  String get kidsMoviesEmpty => 'Täällä ei ole vielä elokuvia';
 
   @override
-  String get kidsGamesTitle => 'My Games';
+  String get kidsGamesTitle => 'Omat pelini';
 
   @override
-  String get kidsGamesEmpty => 'No games here yet';
+  String get kidsGamesEmpty => 'Täällä ei ole vielä pelejä';
 
   @override
   String kidsHomeGreeting(String name) {
-    return 'Hi, $name!';
+    return 'Hei, $name!';
   }
 
   @override
   String kidsModeAsk(String names) {
-    return 'Ask $names';
+    return 'Kysy $names';
   }
 
   @override
   String get kidsModeAskSubtitle =>
-      'Sends them a message to turn off Kids Mode';
+      'Lähettää heille viestin, jossa kehotetaan poistamaan lastentila käytöstä';
 
   @override
   String kidsModeAskOr(String first, String last) {
-    return '$first or $last';
+    return '$first tai $last';
   }
 
   @override
   String kidsModeAskWaiting(String names) {
-    return 'Waiting for $names to answer';
+    return 'Odotetaan $names:n vastausta';
   }
 
   @override
   String kidsModeAskYes(String title) {
-    return '$title said yes';
+    return '$title sanoi kyllä';
   }
 
   @override
   String kidsModeAskNo(String title) {
-    return '$title said not now';
+    return '$title sanoi: Ei nyt';
   }
 
   @override
-  String get kidsModeAskEnded => 'Nobody answered. You can ask again later.';
+  String get kidsModeAskEnded =>
+      'Kukaan ei vastannut. Voit kysyä uudelleen myöhemmin.';
 
   @override
-  String get kidsModeAskFailed => 'The message didn\'t go through. Try again.';
+  String get kidsModeAskFailed => 'Viesti ei mennyt perille. Yritä uudelleen.';
 
   @override
   String kidsAskTitle(String name) {
-    return '$name wants to leave Kids Mode';
+    return '$name haluaa poistua lastentilasta';
   }
 
   @override
   String kidsAskBody(String name) {
-    return 'Approving turns off Kids Mode on the device $name is using.';
+    return 'Hyväksyminen poistaa lasten tilan käytöstä laitteessa, jota $name käyttää.';
   }
 
   @override
   String kidsAskApproved(String name) {
-    return 'Kids Mode is turning off for $name';
+    return 'Lastentila kytkeytyy pois päältä käyttäjälle $name';
   }
 
   @override
   String kidsAskDenied(String name) {
-    return 'Kids Mode stays on for $name';
+    return 'Lastentila pysyy päällä $name:n kohdalla';
   }
 
   @override
   String kidsAskAlreadyAnswered(String title) {
-    return '$title already answered';
+    return '$title on jo vastattu';
   }
 
   @override
-  String get kidsAskGone => 'This ask has ended';
+  String get kidsAskGone => 'Tämä pyyntö on päättynyt';
 
   @override
   String get kidsAskInKidsMode =>
-      'This device is in Kids Mode, so a grown-up has to answer on their own device.';
+      'Tämä laite on lasten tilassa, joten aikuisen on vastattava omalla laitteellaan.';
 
   @override
   String kidsModePinToSwitchUser(String name) {
@@ -12163,10 +12215,10 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
-  String get kidsPlayerWords => 'Words on screen';
+  String get kidsPlayerWords => 'Näytöllä näkyvät sanat';
 
   @override
-  String get kidsPlayerAlmostDone => 'Almost done!';
+  String get kidsPlayerAlmostDone => 'Melkein valmis!';
 
   @override
   String get pinIncorrect => 'Väärä PIN koodi';
@@ -12480,6 +12532,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get contextMenuRemoveFromFavorites => 'Poista suosikeista';
+
+  @override
+  String get contextMenuGoToSeason => 'Go to Season';
 
   @override
   String get contextMenuGoToSeries => 'Siirry sarjaan';
@@ -13355,22 +13410,22 @@ class AppLocalizationsFi extends AppLocalizations {
   String get themeLayoutRestore => 'Palauta edellinen asettelu';
 
   @override
-  String get themeLayoutScreens => 'Details Page Layout';
+  String get themeLayoutScreens => 'Tietosivun asettelu';
 
   @override
-  String get themeLayoutMediaBar => 'Media Bar Layout';
+  String get themeLayoutMediaBar => 'Mediapalkin Asettelu';
 
   @override
-  String get themeScreenLayouts => 'Use the Theme\'s Layout';
+  String get themeScreenLayouts => 'Käytä teeman asettelua';
 
   @override
   String themeMediaBarLayoutSubtitle(String themeName) {
-    return '$themeName lays out the media bar its own way, in place of the mode above';
+    return '$themeName järjestää mediapalkin omalla tavallaan edellä olevan tilan sijaan';
   }
 
   @override
   String themeScreenLayoutsSubtitle(String themeName) {
-    return '$themeName lays out this page its own way, in place of the style above';
+    return '$themeName muotoilee tämän sivun omalla tavallaan edellä olevan tyylin sijaan';
   }
 
   @override
@@ -16185,8 +16240,16 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String transcodeServerBitrateExceededWithValues(
+    String fileBitrate,
+    String maxBitrate,
+  ) {
+    return 'Tiedoston bittinopeus ($fileBitrate) ylittää palvelimella asetetun suoratoistorajan ($maxBitrate).';
+  }
+
+  @override
   String get transcodeBitrateHint =>
-      'Vinkki: Nosta ”Maksimibittinopeus” -arvoa Toisto-asetuksissa, jotta suoratoisto on mahdollista.';
+      'Vinkki: Nosta ”Suurin suoratoistobittinopeus” arvoa Toisto-asetuksissa, jotta suoratoisto on mahdollista.';
 
   @override
   String get transcodeResolutionHint =>
@@ -16735,11 +16798,11 @@ class AppLocalizationsFi extends AppLocalizations {
       'Korvaa kaikki Classic-tiedotussivun pikkukuvat sarjan pikkukuvalla';
 
   @override
-  String get minimalistEpisodeDetails => 'Minimalist Episode Details';
+  String get minimalistEpisodeDetails => 'Minimalistiset jakson tiedot';
 
   @override
   String get minimalistEpisodeDetailsSubtitle =>
-      'Show each episode\'s description, runtime and progress on Minimalist\'s episode cards.';
+      'Näytä kunkin jakson kuvaus, kesto ja katselun eteneminen Minimalistin jaksokorteissa.';
 
   @override
   String get hideHomeMediaDescription => 'Piilota median kuvaus';
@@ -16887,8 +16950,18 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String marqueeSeasonEpisodeRange(int season, int first, int last) {
+    return 'S$season · E$first-$last';
+  }
+
+  @override
   String marqueeEpisodeNumber(int episode) {
     return 'E$episode';
+  }
+
+  @override
+  String marqueeEpisodeRange(int first, int last) {
+    return 'E$first-$last';
   }
 
   @override
@@ -18066,6 +18139,22 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get playbackInfoNoteTranscodeUnknown =>
       'Palvelin muuntaa tämän tiedoston, jotta tämä laite voi toistaa sen.';
+
+  @override
+  String get playbackInfoNoteTranscodeVideoBitrate =>
+      'Palvelin muuntaa videon, jotta se pysyy suoratoistorajan alapuolella.';
+
+  @override
+  String get playbackInfoNoteTranscodeAudioBitrate =>
+      'Palvelin muuntaa äänen, jotta se pysyy suoratoistorajan alapuolella.';
+
+  @override
+  String get playbackInfoNoteTranscodeBothBitrate =>
+      'Palvelin muuntaa videon ja äänen, jotta ne mahtuvat suoratoistorajaan.';
+
+  @override
+  String get playbackInfoNoteTranscodeUnknownBitrate =>
+      'Palvelin muuntaa tämän tiedoston, jotta se mahtuu suoratoistorajaan.';
 
   @override
   String get playbackInfoNoteOffline => 'Toistaa ladattua kopiota.';

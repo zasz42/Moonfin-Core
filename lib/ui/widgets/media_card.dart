@@ -125,6 +125,9 @@ class MediaCard extends StatefulWidget {
   /// Long-lived disk cache for external poster bytes. Server fallback uses the
   /// default artwork cache manager.
   final BaseCacheManager? cacheManager;
+
+  /// Drawn in place of the poster when a card paints its own artwork.
+  final Widget? art;
   final double width;
   final double aspectRatio;
   final VoidCallback? onTap;
@@ -150,10 +153,6 @@ class MediaCard extends StatefulWidget {
   final bool? externalIsFocused;
   final bool autofocus;
   final bool suppressImageFocusBorder;
-
-  /// Leaves out the theme's focus glow, unless the theme's card focus effect
-  /// asks for it.
-  final bool suppressFocusGlow;
   final Color? titleColor;
   final Color? subtitleColor;
   final bool isGenreFallback;
@@ -173,6 +172,10 @@ class MediaCard extends StatefulWidget {
 
   /// Gives the label the classic home rows' larger type and spacing.
   final bool classicHomeLabel;
+
+  /// Keeps a focused card's top edge still, so it grows down and its labels
+  /// slide down with it.
+  final bool focusGrowsDown;
 
   /// The item behind the subbed/dubbed pill. Set only for standalone items such as
   /// movies, which have no series to inherit a verdict from.
@@ -213,6 +216,7 @@ class MediaCard extends StatefulWidget {
     this.imageUrl,
     this.fallbackImageUrl,
     this.cacheManager,
+    this.art,
     this.width = 150,
     this.aspectRatio = 2 / 3,
     this.onTap,
@@ -238,7 +242,6 @@ class MediaCard extends StatefulWidget {
     this.externalIsFocused,
     this.autofocus = false,
     this.suppressImageFocusBorder = false,
-    this.suppressFocusGlow = false,
     this.titleColor,
     this.subtitleColor,
     this.imageOverlays = const [],
@@ -250,6 +253,7 @@ class MediaCard extends StatefulWidget {
     this.isBanner = false,
     this.showLabel = true,
     this.classicHomeLabel = false,
+    this.focusGrowsDown = false,
     this.animeMarkerItemId,
     this.posterBadgeItemId,
     this.recordingItemId,
@@ -433,18 +437,14 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
           widget.titleColor ??
           (accentTitles ? AppColorScheme.accent : AppColorScheme.onSurface),
       fontWeight: classic ? FontWeight.w600 : FontWeight.bold,
-      fontSize: classic
-          ? tvPx(22)
-          : MediaCard._titleFontSize(baseTextStyle),
+      fontSize: classic ? tvPx(22) : MediaCard._titleFontSize(baseTextStyle),
       height: classic ? 30 / 22 : null,
       shadows: const [Shadow(blurRadius: 4, color: Colors.black54)],
     );
     final subtitleStyle = baseTextStyle.copyWith(
       color: subtitleColor,
       fontSize: classic ? tvPx(20) : null,
-      fontWeight: glow
-          ? FontWeight.w600
-          : (classic ? FontWeight.w400 : null),
+      fontWeight: glow ? FontWeight.w600 : (classic ? FontWeight.w400 : null),
       height: classic ? 28 / 20 : null,
       shadows: glow
           ? const [
@@ -470,6 +470,9 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
     final cardActive =
         widget.cardFocusExpansion &&
         (externallyDriven ? effectiveFocused : showFocusBorder);
+    final focusCurve = PlatformDetection.isAppleTV
+        ? Curves.easeOutCubic
+        : Curves.linear;
     final inner = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => widget.onPressStart?.call(),
@@ -489,7 +492,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
             final cardWidth = cardConstraints.maxWidth.isFinite
                 ? cardConstraints.maxWidth
                 : (widget.width.isFinite ? widget.width : 150.0);
-            return Column(
+            final card = Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -498,10 +501,9 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                   child: AnimatedScale(
                     scale: cardActive ? MediaCard.focusScale : 1.0,
                     duration: navigationAnimationDuration,
-                    curve: PlatformDetection.isAppleTV
-                        ? Curves.easeOutCubic
-                        : Curves.linear,
-                    alignment: (widget.showLabel && widget.title != null) ||
+                    curve: focusCurve,
+                    alignment:
+                        (widget.showLabel && widget.title != null) ||
                             widget.cardFocusExpansion
                         ? Alignment.bottomCenter
                         : Alignment.center,
@@ -509,6 +511,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       imageUrl: widget.imageUrl,
                       fallbackImageUrl: widget.fallbackImageUrl,
                       cacheManager: widget.cacheManager,
+                      art: widget.art,
                       title: widget.title,
                       aspectRatio: widget.aspectRatio,
                       isFavorite: widget.isFavorite,
@@ -520,7 +523,6 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       hovered: hovered,
                       focusColor: widget.focusColor,
                       suppressFocusBorder: widget.suppressImageFocusBorder,
-                      suppressFocusGlow: widget.suppressFocusGlow,
                       isCircular: widget.itemType == 'Person',
                       itemType: widget.itemType,
                       seerrMediaType: widget.seerrMediaType,
@@ -561,10 +563,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       height: titleLineHeight,
                       width: cardWidth,
                       child: showMarquee
-                          ? MarqueeText(
-                              text: widget.title!,
-                              style: titleStyle,
-                            )
+                          ? MarqueeText(text: widget.title!, style: titleStyle)
                           : Text(
                               widget.title!,
                               maxLines: 1,
@@ -605,6 +604,20 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                     ),
                 ],
               ],
+            );
+            if (!widget.focusGrowsDown) return card;
+            // The artwork scales up from its bottom edge, so moving the whole
+            // card down by that growth on the same curve holds its top still.
+            final growth = cardActive
+                ? cardWidth / widget.aspectRatio * (MediaCard.focusScale - 1)
+                : 0.0;
+            return TweenAnimationBuilder<double>(
+              tween: Tween(end: growth),
+              duration: navigationAnimationDuration,
+              curve: focusCurve,
+              builder: (context, dy, child) =>
+                  Transform.translate(offset: Offset(0, dy), child: child),
+              child: card,
             );
           },
         ),
@@ -780,6 +793,7 @@ class _CardImage extends StatelessWidget {
   final String? imageUrl;
   final String? fallbackImageUrl;
   final BaseCacheManager? cacheManager;
+  final Widget? art;
   final String? title;
   final double aspectRatio;
   final bool isFavorite;
@@ -791,7 +805,6 @@ class _CardImage extends StatelessWidget {
   final bool hovered;
   final Color? focusColor;
   final bool suppressFocusBorder;
-  final bool suppressFocusGlow;
   final bool isCircular;
   final String? itemType;
   final String? seerrMediaType;
@@ -810,6 +823,7 @@ class _CardImage extends StatelessWidget {
     this.imageUrl,
     this.fallbackImageUrl,
     this.cacheManager,
+    this.art,
     this.title,
     required this.aspectRatio,
     required this.isFavorite,
@@ -821,7 +835,6 @@ class _CardImage extends StatelessWidget {
     this.hovered = false,
     this.focusColor,
     this.suppressFocusBorder = false,
-    this.suppressFocusGlow = false,
     this.isCircular = false,
     this.itemType,
     this.seerrMediaType,
@@ -856,7 +869,7 @@ class _CardImage extends StatelessWidget {
     final showGlow =
         showBorder &&
         borders.focusGlow.isNotEmpty &&
-        (!suppressFocusGlow || AppColorScheme.cardFocusGlow);
+        AppColorScheme.cardFocusGlow;
     final seerrStyle = SeerrMediaStatus.hasDot(seerrStatus)
         ? seerrBadgeStyle()
         : null;
@@ -908,102 +921,114 @@ class _CardImage extends StatelessWidget {
                   padding: (itemType == 'Network' || itemType == 'Studio')
                       ? const EdgeInsets.all(8.0)
                       : EdgeInsets.zero,
-                  child: imageUrl != null
-                      ? Builder(
-                          builder: (context) {
-                            final hasFallback =
-                                fallbackImageUrl != null &&
-                                fallbackImageUrl!.isNotEmpty &&
-                                fallbackImageUrl != imageUrl;
-                            return Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (hasFallback)
-                              BoundedNetworkImage(
-                                imageUrl: fallbackImageUrl!,
-                                fit:
-                                    (itemType == 'Network' ||
-                                            itemType == 'Studio')
-                                        ? BoxFit.contain
-                                        : BoxFit.cover,
-                                fadeInDuration: Duration.zero,
-                                maxWidth: MediaCard.decodeMaxWidthFor(
-                                  imageSourceAspectRatio ?? aspectRatio,
-                                ),
-                                sourceAspectRatio: imageSourceAspectRatio,
-                                errorBuilder: (_, _, _) => _PlaceholderIcon(
-                                  itemType: itemType,
-                                  title: title,
-                                ),
-                              ),
-                            BoundedNetworkImage(
-                              imageUrl: imageUrl!,
-                              fit:
-                                  fitImage ||
-                                      itemType == 'Network' ||
-                                      itemType == 'Studio'
-                                  ? BoxFit.contain
-                                  : BoxFit.cover,
-                              fadeInDuration: Duration.zero,
-                              maxWidth: MediaCard.decodeMaxWidthFor(
-                                imageSourceAspectRatio ?? aspectRatio,
-                              ),
-                              sourceAspectRatio: imageSourceAspectRatio,
-                              cacheManager: cacheManager,
-                              priority: hasFallback
-                                  ? ImageFetchPriority.low
-                                  : ImageFetchPriority.normal,
-                              errorBuilder: (_, _, _) => hasFallback
-                                  ? const SizedBox.shrink()
-                                  : _PlaceholderIcon(
-                                          itemType: itemType,
-                                          title: title,
+                  child:
+                      art ??
+                      (imageUrl != null
+                          ? Builder(
+                              builder: (context) {
+                                final hasFallback =
+                                    fallbackImageUrl != null &&
+                                    fallbackImageUrl!.isNotEmpty &&
+                                    fallbackImageUrl != imageUrl;
+                                return Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (hasFallback)
+                                      BoundedNetworkImage(
+                                        imageUrl: fallbackImageUrl!,
+                                        fit:
+                                            fitImage ||
+                                                itemType == 'Network' ||
+                                                itemType == 'Studio'
+                                            ? BoxFit.contain
+                                            : BoxFit.cover,
+                                        fadeInDuration: Duration.zero,
+                                        maxWidth: MediaCard.decodeMaxWidthFor(
+                                          imageSourceAspectRatio ?? aspectRatio,
                                         ),
-                            ),
-                            ...imageUnderlays,
-                            if (isGenreFallback) ...[
-                              Container(
-                                color: Colors.black.withValues(alpha: 0.45),
-                              ),
-                              if (title != null && title!.isNotEmpty)
-                                LayoutBuilder(
-                                  builder: (context, constraints) {
-                                    final fontSize =
-                                        MediaCard.genreLabelFontSize(
-                                          constraints.maxWidth,
-                                        );
-                                    return Center(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(12.0),
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Text(
-                                            title!.toUpperCase(),
-                                            textAlign: TextAlign.center,
-                                            style: TextStyle(
-                                              fontSize: fontSize,
-                                              fontWeight: FontWeight.bold,
-                                              letterSpacing:
-                                                  MediaCard.genreLabelLetterSpacing(
-                                                    fontSize,
-                                                  ),
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface
-                                                  .withValues(alpha: 0.9),
+                                        sourceAspectRatio:
+                                            imageSourceAspectRatio,
+                                        errorBuilder: (_, _, _) =>
+                                            _PlaceholderIcon(
+                                              itemType: itemType,
+                                              title: title,
                                             ),
-                                          ),
+                                      ),
+                                    BoundedNetworkImage(
+                                      imageUrl: imageUrl!,
+                                      fit:
+                                          fitImage ||
+                                              itemType == 'Network' ||
+                                              itemType == 'Studio'
+                                          ? BoxFit.contain
+                                          : BoxFit.cover,
+                                      fadeInDuration: Duration.zero,
+                                      maxWidth: MediaCard.decodeMaxWidthFor(
+                                        imageSourceAspectRatio ?? aspectRatio,
+                                      ),
+                                      sourceAspectRatio: imageSourceAspectRatio,
+                                      cacheManager: cacheManager,
+                                      priority: hasFallback
+                                          ? ImageFetchPriority.low
+                                          : ImageFetchPriority.normal,
+                                      errorBuilder: (_, _, _) => hasFallback
+                                          ? const SizedBox.shrink()
+                                          : _PlaceholderIcon(
+                                              itemType: itemType,
+                                              title: title,
+                                            ),
+                                    ),
+                                    ...imageUnderlays,
+                                    if (isGenreFallback) ...[
+                                      Container(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.45,
                                         ),
                                       ),
-                                    );
-                                  },
-                                ),
-                            ],
-                          ],
-                          );
-                        },
-                      )
-                      : _PlaceholderIcon(itemType: itemType, title: title),
+                                      if (title != null && title!.isNotEmpty)
+                                        LayoutBuilder(
+                                          builder: (context, constraints) {
+                                            final fontSize =
+                                                MediaCard.genreLabelFontSize(
+                                                  constraints.maxWidth,
+                                                );
+                                            return Center(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  12.0,
+                                                ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Text(
+                                                    title!.toUpperCase(),
+                                                    textAlign: TextAlign.center,
+                                                    style: TextStyle(
+                                                      fontSize: fontSize,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      letterSpacing:
+                                                          MediaCard.genreLabelLetterSpacing(
+                                                            fontSize,
+                                                          ),
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurface
+                                                          .withValues(
+                                                            alpha: 0.9,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                    ],
+                                  ],
+                                );
+                              },
+                            )
+                          : _PlaceholderIcon(itemType: itemType, title: title)),
                 ),
                 if (isFavorite ||
                     _showSeerrMediaTypeBadge ||
@@ -1029,7 +1054,8 @@ class _CardImage extends StatelessWidget {
                           AnimeItemAudioBadge(
                             itemId: animeMarkerItemId!,
                             scale: 0.85,
-                            padding: isFavorite ||
+                            padding:
+                                isFavorite ||
                                     posterBadgeItemId != null ||
                                     recordingItemId != null
                                 ? const EdgeInsets.only(bottom: 4)
@@ -1052,8 +1078,7 @@ class _CardImage extends StatelessWidget {
                                 ? const EdgeInsets.only(bottom: 4)
                                 : EdgeInsets.zero,
                           ),
-                        if (isFavorite)
-                          const MediaFavoriteBadge(size: 22),
+                        if (isFavorite) const MediaFavoriteBadge(size: 22),
                       ],
                     ),
                   ),
@@ -1076,7 +1101,7 @@ class _CardImage extends StatelessWidget {
                     right: 6,
                     child: _buildWatchedIndicator(),
                   ),
-                if (playedPercentage != null && playedPercentage! > 0)
+                if (showsProgressBar(playedPercentage))
                   Positioned(
                     left: 6,
                     right: 6,
@@ -1105,9 +1130,7 @@ class _CardImage extends StatelessWidget {
                       top:
                           bannerInset +
                           (showSeerrDot || _showWatchedIndicator ? 34 : 6),
-                      bottom: playedPercentage != null && playedPercentage! > 0
-                          ? 18
-                          : 6,
+                      bottom: showsProgressBar(playedPercentage) ? 18 : 6,
                     ),
                   ),
                 ...imageOverlays,
@@ -1202,9 +1225,8 @@ class _PlaceholderIcon extends StatelessWidget {
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 2.5,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.5),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.5),
                       ),
                     ),
                   ),

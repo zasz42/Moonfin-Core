@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
+import '../../preview/preview_block_bounds.dart';
+import '../../preview/preview_mode.dart';
 import 'screen_layout.dart';
 
 /// Lays out a layout tree whose blocks are already built. [blocks] holds the
@@ -20,6 +22,9 @@ class LayoutTreeView extends StatelessWidget {
     this.rootInsets = EdgeInsets.zero,
     this.bleed = const {},
     this.card = layoutCard,
+    this.reportBounds = false,
+    this.spacing,
+    this.place,
   });
 
   final LayoutContainer root;
@@ -35,17 +40,45 @@ class LayoutTreeView extends StatelessWidget {
   /// Draws a container's `card` surface behind its children.
   final Widget Function(Widget child) card;
 
+  /// Whether the theme editor's preview is told where each block lands. A
+  /// settings preview that draws a tree leaves it off.
+  final bool reportBounds;
+
+  /// The space between two neighbors in a column or row, in place of the
+  /// container's gap, for a look that spaces its pieces its own way.
+  final double Function(LayoutNode before, LayoutNode after)? spacing;
+
+  /// Places each child of the top box in place of its overlay, for a look
+  /// that puts each piece where its own bar does. Blocks in [fill] still take
+  /// the whole box.
+  final Widget Function(LayoutNode child, Widget built)? place;
+
   @override
   Widget build(BuildContext context) =>
       _node(context, pruneLayout(root, blocks.keys.toSet()));
 
   Widget _node(BuildContext context, LayoutNode node) => switch (node) {
-    LayoutBlock(:final id) => blocks[id]!,
+    LayoutBlock(:final id) =>
+      reportBounds && PreviewMode.active
+          ? PreviewBlockBounds(id: id, child: blocks[id]!)
+          : blocks[id]!,
+    LayoutContainer() when place != null && node.path == root.path => Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final child in node.children)
+          child is LayoutBlock && fill.contains(child.id)
+              ? Positioned.fill(child: _node(context, child))
+              : place!(child, _node(context, child)),
+      ],
+    ),
     LayoutContainer(surface: LayoutSurface.card) => card(
       _laidOut(context, node),
     ),
     LayoutContainer() => _laidOut(context, node),
   };
+
+  double _between(LayoutContainer c, int i) =>
+      spacing?.call(c.children[i - 1], c.children[i]) ?? c.gap.points;
 
   /// [node] in a line, placed across it by its own alignment.
   Widget _inLine(BuildContext context, LayoutNode node) {
@@ -69,7 +102,7 @@ class LayoutTreeView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (var i = 0; i < children.length; i++) ...[
-                if (i > 0) SizedBox(height: gap),
+                if (i > 0) SizedBox(height: _between(c, i)),
                 _inLine(context, children[i]),
               ],
             ],
@@ -80,7 +113,7 @@ class LayoutTreeView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (var i = 0; i < children.length; i++) ...[
-              if (i > 0) SizedBox(width: gap),
+              if (i > 0) SizedBox(width: _between(c, i)),
               Expanded(
                 flex: children[i].flex,
                 child: _cell(

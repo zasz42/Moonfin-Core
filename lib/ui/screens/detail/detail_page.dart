@@ -268,6 +268,7 @@ mixin DetailPage<T extends StatefulWidget> on State<T> {
     ValueListenable<String?> backdropUrl, {
     required bool landscape,
     LayoutScrim scrim = LayoutScrim.flat,
+    AlignmentGeometry? alignment,
   }) {
     final own = ownBackdropUrl(item);
     // The page sits on the picture rather than beside it, so the darkening
@@ -286,7 +287,9 @@ mixin DetailPage<T extends StatefulWidget> on State<T> {
               DetailBackdropImage(
                 url: url,
                 prefs: pagePrefs,
-                alignment: landscape ? Alignment.center : Alignment.topCenter,
+                alignment:
+                    alignment?.resolve(Directionality.of(context)) ??
+                    (landscape ? Alignment.center : Alignment.topCenter),
                 blur: true,
               ),
               scrimLayer(scrim, AppColorScheme.scrim.withValues(alpha: alpha)),
@@ -604,12 +607,7 @@ mixin DetailPage<T extends StatefulWidget> on State<T> {
     );
   }
 
-  String? episodeNumber(AggregatedItem item) {
-    final season = item.parentIndexNumber;
-    final episode = item.indexNumber;
-    if (season == null || episode == null) return null;
-    return 'S$season:E$episode';
-  }
+  String? episodeNumber(AggregatedItem item) => item.seasonEpisodeCode;
 
   /// The season tabs over the episode rail.
   Widget episodesRail(
@@ -823,7 +821,7 @@ mixin DetailPage<T extends StatefulWidget> on State<T> {
 
     if (sections.shows(DetailSection.collections)) {
       for (final collection in vm.parentCollections) {
-        if (collection.items.isEmpty) continue;
+        final items = [collection.boxSetItem, ...collection.items];
         final node = pageNode('collection-${collection.id}');
         out.add(
           DetailPageSection(
@@ -833,12 +831,12 @@ mixin DetailPage<T extends StatefulWidget> on State<T> {
               titleStyle: sectionTitleStyle,
               contentSpacing: detailRowHeadingGap,
               builder: (context, controller) => DetailSimilarRow(
-                items: collection.items,
+                items: items,
                 imageApi: vm.imageApi,
                 prefs: pagePrefs,
                 scrollController: controller,
                 firstItemFocusNode: node,
-                onItemKeyEvent: rowKeys(node, collection.items.length),
+                onItemKeyEvent: rowKeys(node, items.length),
               ),
             ),
           ),

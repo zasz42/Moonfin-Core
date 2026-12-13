@@ -297,7 +297,9 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final backend = _hdrBackend;
     if (backend == null || !backend.isPlayingHdrContent) return null;
     return switch (backend.hdrOutput.status.value) {
-      HdrOutputStatus.disabledByPreference || HdrOutputStatus.failed => 'SDR',
+      HdrOutputStatus.disabledByPreference ||
+      HdrOutputStatus.noHdrOutput ||
+      HdrOutputStatus.failed => 'SDR',
       HdrOutputStatus.active when hdrTonemapped => 'SDR',
       _ => null,
     };
@@ -2086,7 +2088,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     String topSubtitle = '';
     if (item is AggregatedItem) {
       final episodeInfo = item.indexNumber != null
-          ? 'S${item.parentIndexNumber ?? '?'}:E${item.indexNumber}'
+          ? 'S${item.parentIndexNumber ?? '?'}:E${item.episodeNumberText}'
           : null;
       topSubtitle = item.seriesName ?? '';
       topTitle = [
@@ -5015,7 +5017,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
           if (controller == null) {
             return const ColoredBox(color: Colors.black);
           }
-          return Video(
+          final video = Video(
             key: _videoSurfaceKey,
             controller: controller,
             wakelock: false,
@@ -5027,6 +5029,12 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
             pauseUponEnteringBackgroundMode:
                 !PlatformDetection.isIOS && !PlatformDetection.isAndroid,
             subtitleViewConfiguration: _buildSubtitleConfig(),
+          );
+          final window = mediaKitBackend.hdrOutput.window;
+          return HdrTextureGeometry(
+            onGeometry: (rect) => window.textureShown(this, rect),
+            onDetached: () => window.textureGone(this),
+            child: video,
           );
         },
       ),
@@ -5547,7 +5555,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       title = item.name;
       seriesName = item.seriesName;
       episodeInfo = item.indexNumber != null
-          ? 'S${item.parentIndexNumber ?? '?'}:E${item.indexNumber}'
+          ? 'S${item.parentIndexNumber ?? '?'}:E${item.episodeNumberText}'
           : null;
     } else if (item is Map) {
       title = (item['Name'] ?? '') as String;

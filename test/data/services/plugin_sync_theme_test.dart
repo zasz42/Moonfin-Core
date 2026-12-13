@@ -301,6 +301,7 @@ void main() {
           'libraryStyle': 'docked',
           'detailsScreenBlur': 20,
           'browsingBlur': '4',
+          'mediaBarRowPeek': true,
         },
       });
 
@@ -308,6 +309,7 @@ void main() {
         'libraryStyle': 'docked',
         'detailsScreenBlur': '20',
         'browsingBlur': '4',
+        'mediaBarRowPeek': true,
       });
     });
 

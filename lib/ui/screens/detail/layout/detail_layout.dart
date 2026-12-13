@@ -30,7 +30,7 @@ const detailsLayoutBlocks = LayoutBlockCatalog(
   focusable: {..._focusableBlocks},
   required: {'actions'},
   options: {
-    'backdrop': {'scrim': layoutScrims},
+    'backdrop': {'scrim': layoutScrims, 'position': layoutPositions},
   },
   // The backdrop and poster are artwork a theme may leave out. Everything
   // else is content.
@@ -51,7 +51,7 @@ const personLayoutBlocks = LayoutBlockCatalog(
   focusable: {..._personFocusableBlocks},
   required: <String>{},
   options: {
-    'backdrop': {'scrim': layoutScrims},
+    'backdrop': {'scrim': layoutScrims, 'position': layoutPositions},
   },
   appendOrder: ['title', 'info', ..._personFocusableBlocks],
 );
