@@ -323,13 +323,6 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
                     ModernCardTransitionSpeed.off => l10n.animationSpeedOff,
                   },
                 ),
-                SwitchPreferenceTile(
-                  preference: UserPreferences.delayCardExpansionOnRapidScroll,
-                  title: l10n.delayCardExpansionOnRapidScroll,
-                  subtitle: l10n.delayCardExpansionOnRapidScrollSubtitle,
-                  icon: Icons.hourglass_empty_rounded,
-                ),
-              ],
               if (rowsStyle == HomeRowsStyle.v1)
                 SwitchPreferenceTile(
                   preference: UserPreferences.compactClassicHomeRowEnabled,
@@ -343,10 +336,8 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
                     setState(() {});
                   },
                 ),
-              SliderPreferenceTile(
-                preference: rowsStyle.usesModernCards
-                    ? UserPreferences.modernHomeRowsPadding
-                    : UserPreferences.classicHomeRowsPadding,
+              paddingSlider(
+                modern: rowsStyle.usesModernCards,
                 title: l10n.homeRowsPadding,
                 enabled: isPaddingEnabled,
               ),
