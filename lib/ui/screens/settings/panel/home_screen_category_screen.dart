@@ -71,6 +71,13 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
     _pushPersonalizationSync();
   }
 
+  String _rowsStyleLabel(AppLocalizations l10n, HomeRowsStyle style) =>
+      switch (style) {
+        HomeRowsStyle.v1 => l10n.homeRowsStyleClassic,
+        HomeRowsStyle.v2 => l10n.homeRowsStyleModern,
+        HomeRowsStyle.carousel => l10n.homeRowsStyleCarousel,
+      };
+
   String _mediaTypeBadgeBehaviorLabel(
     AppLocalizations l10n,
     MediaTypeBadgeBehavior behavior,
@@ -180,6 +187,7 @@ class _HomeScreenCategoryScreenState extends State<_HomeScreenCategoryScreen> {
     final l10n = AppLocalizations.of(context);
     // The padding slider follows All rows' look.
     final rowsSettings = _prefs.homeRowsSettings;
+    final rowsStyle = rowsSettings.legacyStyle;
     final allLook = HomeRowLook.forAll(rowsSettings);
     final allModern = allLook.modernSpacing;
     // A row with a type of its own can animate Modern cards on a Classic Home.
