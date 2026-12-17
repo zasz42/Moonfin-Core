@@ -3138,7 +3138,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'S$season:E$first-$last';
   }
 
   @override
@@ -5055,8 +5055,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get showDownloadsButton => 'Show Downloads Button';
 
   @override
-  String get showLibrariesInToolbar =>
-      'Könyvtárak megjelenítése az eszköztárban';
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
 
   @override
   String get showLibrariesIndividually => 'Show Libraries Individually';
@@ -5370,9 +5369,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
-
-  @override
-  String get settingsDelayedSkip => 'Delayed Skip';
 
   @override
   String get mediaBarMode => 'Médiasáv stílusa';
@@ -12946,6 +12942,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settingsSkip => 'Kihagyás';
 
   @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
   String get settingsDoNothing => 'Nincs művelet';
 
   @override
@@ -18369,7 +18368,7 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String recordPromptSameEpisode(int season, int episode) {
-    return 'Same episode (S${season}E$episode)';
+    return 'Same episode (S$season:E$episode)';
   }
 
   @override
@@ -20441,4 +20440,63 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'The server is still syncing. The new timing shows the next time the subtitles load.';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
+
+  @override
+  String get showLibrariesInButton =>
+      'Könyvtárak megjelenítése az eszköztárban';
+
+  @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
+  String get favoriteMoviesRow => 'Kedvenc filmek';
+
+  @override
+  String get favoriteSeriesRow => 'Kedvenc sorozatok';
+
+  @override
+  String get favoriteEpisodesRow => 'Kedvenc epizódok';
+
+  @override
+  String get favoritePeopleRow => 'Kedvenc személyek';
+
+  @override
+  String get favoriteArtistsRow => 'Kedvenc előadók';
+
+  @override
+  String get favoriteMusicVideosRow => 'Kedvenc zenei videók';
+
+  @override
+  String get favoriteAlbumsRow => 'Kedvenc albumok';
+
+  @override
+  String get favoriteSongsRow => 'Kedvenc dalok';
 }

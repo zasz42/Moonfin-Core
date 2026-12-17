@@ -204,26 +204,26 @@ class AppLocalizationsDe extends AppLocalizations {
       'Profilbild konnte nicht aktualisiert werden';
 
   @override
-  String get avatarPickerTitle => 'Choose an avatar';
+  String get avatarPickerTitle => 'Avatar auswählen';
 
   @override
   String get avatarPickerSubtitle =>
-      'This becomes your profile picture on this server.';
+      'Dies wird dein Profilbild auf diesem Server.';
 
   @override
   String get avatarPickerPeople => 'Personen';
 
   @override
-  String get avatarPickerAnimals => 'Animals';
+  String get avatarPickerAnimals => 'Tiere';
 
   @override
-  String get avatarPickerUse => 'Use this avatar';
+  String get avatarPickerUse => 'Diesen Avatar verwenden';
 
   @override
-  String get avatarPickerUpdated => 'Profile picture updated';
+  String get avatarPickerUpdated => 'Profilbild aktualisiert';
 
   @override
-  String get avatarPickerUploadPhoto => 'Upload a photo';
+  String get avatarPickerUploadPhoto => 'Foto hochladen';
 
   @override
   String get avatarPickerNow => 'Jetzt';
@@ -232,10 +232,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get avatarPickerNew => 'Neu';
 
   @override
-  String get avatarPickerYourPicture => 'Your picture now';
+  String get avatarPickerYourPicture => 'Dein aktuelles Bild';
 
   @override
-  String get avatarPickerKeepCurrent => 'Keep your current picture';
+  String get avatarPickerKeepCurrent => 'Aktuelles Bild behalten';
 
   @override
   String get addUser => 'Benutzer hinzufügen';
@@ -3205,7 +3205,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'S$season E$first–$last';
   }
 
   @override
@@ -3215,7 +3215,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String episodeRangeLabel(int first, int last) {
-    return 'Episode $first-$last';
+    return 'Episode $first–$last';
   }
 
   @override
@@ -5125,8 +5125,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get showDownloadsButton => 'Downloads-Schaltfläche anzeigen';
 
   @override
-  String get showLibrariesInToolbar =>
-      'Bibliotheken in der Symbolleiste anzeigen';
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
 
   @override
   String get showLibrariesIndividually => 'Bibliotheken einzeln anzeigen';
@@ -5444,9 +5443,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
-
-  @override
-  String get settingsDelayedSkip => 'Delayed Skip';
 
   @override
   String get mediaBarMode => 'Stil der Medienleiste';
@@ -13061,6 +13057,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsSkip => 'Überspringen';
 
   @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
   String get settingsDoNothing => 'Nichts tun';
 
   @override
@@ -17093,7 +17092,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · E$first-$last';
+    return 'S$season · E$first–$last';
   }
 
   @override
@@ -17103,7 +17102,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String marqueeEpisodeRange(int first, int last) {
-    return 'E$first-$last';
+    return 'E$first–$last';
   }
 
   @override
@@ -18444,7 +18443,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUiDescription =>
-      'Der native Player im Apple-Stil hat keine Cast- oder Bild-in-Bild-Schaltfläche, und seine Drehsperre gibt es nur bei Live-TV';
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => 'Standard';
@@ -20656,4 +20655,63 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'Der Server synchronisiert noch. Das neue Timing ist beim nächsten Laden der Untertitel zu sehen.';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unbekannter Codec';
+
+  @override
+  String get showLibrariesInButton =>
+      'Bibliotheken in der Symbolleiste anzeigen';
+
+  @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
+  String get favoriteMoviesRow => 'Lieblingsfilme';
+
+  @override
+  String get favoriteSeriesRow => 'Lieblingsserien';
+
+  @override
+  String get favoriteEpisodesRow => 'Lieblingsepisoden';
+
+  @override
+  String get favoritePeopleRow => 'Lieblingspersonen';
+
+  @override
+  String get favoriteArtistsRow => 'Lieblingskünstler';
+
+  @override
+  String get favoriteMusicVideosRow => 'Lieblingsmusikvideos';
+
+  @override
+  String get favoriteAlbumsRow => 'Lieblingsalben';
+
+  @override
+  String get favoriteSongsRow => 'Lieblingstitel';
 }

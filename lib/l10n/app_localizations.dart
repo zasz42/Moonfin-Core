@@ -5428,16 +5428,16 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String durationMinutes(int minutes);
 
-  /// Season and episode label like S1 E2
+  /// Season and episode label like S1:E2
   ///
   /// In en, this message translates to:
-  /// **'S{season} E{episode}'**
+  /// **'S{season}:E{episode}'**
   String seasonEpisodeLabel(int season, int episode);
 
-  /// Season and episode label for one file holding several episodes, like S1 E1-2
+  /// Season and episode label for one file holding several episodes, like S1:E1-2
   ///
   /// In en, this message translates to:
-  /// **'S{season} E{first}-{last}'**
+  /// **'S{season}:E{first}-{last}'**
   String seasonEpisodeRangeLabel(int season, int first, int last);
 
   /// Episode label with number
@@ -22468,7 +22468,7 @@ abstract class AppLocalizations {
   /// **'Skip'**
   String get settingsSkip;
 
-  /// No description provided for @settingsDelayedSkip.
+  /// Playback segment action that automatically skips after a 10-second delay
   ///
   /// In en, this message translates to:
   /// **'Delayed Skip'**
@@ -22801,7 +22801,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSyncplayButton.
   ///
   /// In en, this message translates to:
-  /// **'Watch Parties button'**
+  /// **'Show Watch Parties button'**
   String get settingsSyncplayButton;
 
   /// No description provided for @settingsSyncplayButtonSubtitle.
@@ -29950,7 +29950,7 @@ abstract class AppLocalizations {
   /// **'Downloading ({done}/{total})'**
   String downloadNotificationRunningBatch(int done, int total);
 
-  /// System notification body with the item label (for example Series S1E1) and its percentage
+  /// System notification body with the item label (for example Series S1:E1) and its percentage
   ///
   /// In en, this message translates to:
   /// **'{name} — {percent}%'**
@@ -29978,7 +29978,7 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Download complete} other{Downloads complete}}'**
   String downloadNotificationCompleteTitle(int count);
 
-  /// System notification body for one finished download; name is the item label (for example Series S1E1)
+  /// System notification body for one finished download; name is the item label (for example Series S1:E1)
   ///
   /// In en, this message translates to:
   /// **'{name} saved for offline'**
@@ -30038,7 +30038,7 @@ abstract class AppLocalizations {
   /// **'Not enough storage for new episodes'**
   String get autoDownloadStorageFullTitle;
 
-  /// System notification body when the automatic check has to hold new episodes back; name is the label of the first one (for example Series S1E1) and size its formatted size
+  /// System notification body when the automatic check has to hold new episodes back; name is the label of the first one (for example Series S1:E1) and size its formatted size
   ///
   /// In en, this message translates to:
   /// **'{count, plural, =1{{name} needs {size}.} other{{count} episodes are waiting for space.}} Free up space or raise the download limit.'**
@@ -31314,7 +31314,7 @@ abstract class AppLocalizations {
   /// **'Play from Server'**
   String get playFromServer;
 
-  /// Settings label on iPhone, iPad and Apple TV for choosing which player plays video
+  /// Settings label on iPhone, iPad, Apple TV and Mac for choosing which player plays video
   ///
   /// In en, this message translates to:
   /// **'Video player'**
@@ -31326,13 +31326,13 @@ abstract class AppLocalizations {
   /// **'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV'**
   String get settingsApplePlayerUiDescription;
 
-  /// Option for the regular Moonfin video player on iPhone and iPad
+  /// Option for the regular Moonfin video player that every platform has
   ///
   /// In en, this message translates to:
   /// **'Standard'**
   String get settingsApplePlayerUiStandard;
 
-  /// Option for the native video player that the Apple TV app uses, offered on iPhone and iPad
+  /// Option for the native Apple style video player on iPhone, iPad, Apple TV and Mac
   ///
   /// In en, this message translates to:
   /// **'Native Apple style'**
@@ -31467,7 +31467,7 @@ abstract class AppLocalizations {
   /// Note under the future showing when its season and episode match the program airing now
   ///
   /// In en, this message translates to:
-  /// **'Same episode (S{season}E{episode})'**
+  /// **'Same episode (S{season}:E{episode})'**
   String recordPromptSameEpisode(int season, int episode);
 
   /// Note in the future showing's card when a recording is already scheduled for it, by anyone
@@ -34843,6 +34843,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server is still syncing. The new timing shows the next time the subtitles load.'**
   String get subtitleSyncStillRunning;
+
+  /// File size on a details page's file information when the server reported none
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Size'**
+  String get unknownSize;
+
+  /// Video codec on a details page's file information when the server reported none
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Codec'**
+  String get unknownCodec;
+
+  /// Setting for showing libraries in toolbar
+  ///
+  /// In en, this message translates to:
+  /// **'Show Libraries Button'**
+  String get showLibrariesInButton;
+
+  /// Button above a playlist's entries showing the order they're in. {sort} is the order, such as Date Added
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {sort}'**
+  String playlistSortPill(String sort);
+
+  /// Button above a playlist's entries showing what's filtered. {filter} is the summary, such as All or Unplayed
+  ///
+  /// In en, this message translates to:
+  /// **'Filter: {filter}'**
+  String playlistFilterPill(String filter);
+
+  /// Option in the Advanced Playback menu a long press on Play opens, which hands the title to the external player app
+  ///
+  /// In en, this message translates to:
+  /// **'Open in External Player'**
+  String get advancedPlaybackOpenInExternalPlayer;
+
+  /// Option in the Advanced Playback menu a long press on Play opens, which plays a 1080p transcode
+  ///
+  /// In en, this message translates to:
+  /// **'Transcode Stream: High Quality (1080p)'**
+  String get advancedPlaybackTranscodeHigh;
+
+  /// Option in the Advanced Playback menu a long press on Play opens, which plays a 720p transcode
+  ///
+  /// In en, this message translates to:
+  /// **'Transcode Stream: Medium Quality (720p)'**
+  String get advancedPlaybackTranscodeMedium;
+
+  /// Option in the Advanced Playback menu a long press on Play opens, which plays a 480p transcode
+  ///
+  /// In en, this message translates to:
+  /// **'Transcode Stream: Low Quality (480p)'**
+  String get advancedPlaybackTranscodeLow;
+
+  /// Title of the home screen row with favorite movies
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite Movies'**
+  String get favoriteMoviesRow;
+
+  /// Title of the home screen row with favorite series
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite Series'**
+  String get favoriteSeriesRow;
+
+  /// Title of the home screen row with favorite episodes
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite Episodes'**
+  String get favoriteEpisodesRow;
+
+  /// Title of the home screen row with favorite people
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite People'**
+  String get favoritePeopleRow;
+
+  /// Title of the home screen row with favorite artists
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite Artists'**
+  String get favoriteArtistsRow;
+
+  /// Title of the home screen row with favorite music videos
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite Music Videos'**
+  String get favoriteMusicVideosRow;
+
+  /// Title of the home screen row with favorite albums
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite Albums'**
+  String get favoriteAlbumsRow;
+
+  /// Title of the home screen row with favorite songs
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite Songs'**
+  String get favoriteSongsRow;
 }
 
 class _AppLocalizationsDelegate

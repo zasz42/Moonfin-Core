@@ -90,6 +90,7 @@ import '../../widgets/carousel_panel.dart';
 import '../../widgets/outside_title_details.dart';
 import '../detail/item_detail_screen.dart' show technicalDetailsFor;
 import '../../widgets/selector_builder.dart';
+import '../../widgets/staggered_build.dart';
 import '../../widgets/bottom_nav/bottom_navbar.dart';
 import '../../widgets/navigation_layout.dart';
 import '../../widgets/responsive_layout.dart';
@@ -210,7 +211,10 @@ class _HomeShellState extends State<_HomeShell>
   /// one's refresh from its own.
   int _returnRefreshes = 0;
 
-  late final _selection = HomeRowSelection(onSelected: _onSelectionSettled);
+  late final _selection = HomeRowSelection(
+    isOnTop: () => _contentRowsKey.currentState?.isOnTop ?? true,
+    onSelected: _onSelectionSettled,
+  );
   final GlobalKey<HomeRowListState> _contentRowsKey =
       GlobalKey<HomeRowListState>();
   Timer? _hoverPauseTimer;
@@ -227,7 +231,6 @@ class _HomeShellState extends State<_HomeShell>
   bool _lastPluginAvailable = false;
   bool _themeMusicRegistered = false;
   String? _lastObservedPath;
-  ModalRoute<dynamic>? _observedRoute;
 
   bool _lastMergeRadarrSonarrCalendars = false;
   bool _lastRadarrCalendarShowCinema = false;
@@ -358,25 +361,9 @@ class _HomeShellState extends State<_HomeShell>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (route == null || route == _observedRoute) return;
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-    }
-    _observedRoute = route;
-    routeLifecycleObserver.subscribe(this, route);
-  }
-
-  @override
   void dispose() {
     _partyRooms?.removeListener(_onPartyRoomsChanged);
     _partyRooms?.setHomeVisible(false);
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-      _observedRoute = null;
-    }
     appRouter.routerDelegate.removeListener(_onRouteChanged);
     homeRefreshBus.removeListener(_onHomeRefreshRequested);
     userDataSync.removeListener(_onUserDataChanged);
@@ -542,7 +529,7 @@ class _HomeShellState extends State<_HomeShell>
       _viewModel.refresh();
     }
     _maybeRegisterThemeMusic();
-    setState(() {});
+    SettingsPanel.rebuildWhenVisible(context);
   }
 
   void _onSelectionSettled(AggregatedItem? item) {
@@ -710,15 +697,18 @@ class _HomeShellState extends State<_HomeShell>
                     ),
                   const HomeGradientScrim(),
                   Positioned.fill(
-                    child: HomeRowList(
-                      key: _contentRowsKey,
-                      viewModel: _viewModel,
-                      mediaBarViewModel: _viewModel.mediaBarViewModel,
-                      prefs: _userPrefs,
-                      selectedItemNotifier: _selection.item,
-                      onItemSelected: _selection.select,
-                      isHoverPausedNotifier: _isHoverPausedNotifier,
-                      isScrolledToTopNotifier: _isScrolledToTopNotifier,
+                    child: RouteListener(
+                      listener: this,
+                      child: HomeRowList(
+                        key: _contentRowsKey,
+                        viewModel: _viewModel,
+                        mediaBarViewModel: _viewModel.mediaBarViewModel,
+                        prefs: _userPrefs,
+                        selectedItemNotifier: _selection.item,
+                        onItemSelected: _selection.select,
+                        isHoverPausedNotifier: _isHoverPausedNotifier,
+                        isScrolledToTopNotifier: _isScrolledToTopNotifier,
+                      ),
                     ),
                   ),
                   if (seasonalEffect != UserPreferences.seasonalNone)
@@ -750,7 +740,7 @@ class _HomeShellState extends State<_HomeShell>
   }
 
   Future<void> _showExitConfirmation(BuildContext context) async {
-    if (!_userPrefs.get(UserPreferences.confirmExit)) {
+    if (!_userPrefs.shouldConfirmExit) {
       await AppExit.closeApp();
       return;
     }
@@ -825,8 +815,6 @@ class HomeRowListState extends State<HomeRowList>
   static const double _kHomeRowLabelInset = 16.0;
   static const double _kHomeRowTrailingInset = 20.0;
   static const double _focusedRowExtraSpacing = 20.0;
-  static const double _tvCompactClassicRowSpacingTrim = 10.0;
-  static const double _compactClassicResumeBottomPadding = 0.0;
   static const Duration _focusedRowSpacingDuration = Duration(
     milliseconds: 200,
   );
@@ -896,7 +884,6 @@ class HomeRowListState extends State<HomeRowList>
 
   /// A page opened from the host's own controls gives focus back to them.
   bool _returnFocusToHost = false;
-  ModalRoute<dynamic>? _observedRoute;
   // Row the viewport was anchored to when a details route covered home. An id
   // rather than an index, since the return refresh can delete a row above it.
   // Separate from _lastFocusedRowId because desktop never writes that one, as
@@ -931,6 +918,13 @@ class HomeRowListState extends State<HomeRowList>
   bool _previewUsingMedia3 = false;
   bool _previewUsingAppleTv = false;
   final ValueNotifier<double> _scrollOffsetNotifier = ValueNotifier<double>(0);
+
+  /// Everything [_buildShiftedRow] reads that changes with no row rebuilt.
+  late final _rowShiftInputs = Listenable.merge([
+    _scrollOffsetNotifier,
+    _infoRevealedNotifier,
+    _activeFocusedRowNotifier,
+  ]);
   double _previewStartScrollOffset = 0;
   final ValueNotifier<bool> _isActivelyScrollingNotifier = ValueNotifier(false);
   bool get _isActivelyScrolling => _isActivelyScrollingNotifier.value;
@@ -947,7 +941,7 @@ class HomeRowListState extends State<HomeRowList>
       _infoRevealedNotifier.value = value;
       _updateOffsets();
       if (mounted) {
-        setState(() {});
+        super.setState(() {});
       }
     }
   }
@@ -979,6 +973,10 @@ class HomeRowListState extends State<HomeRowList>
   }
 
   final ValueNotifier<bool> _previewReadyNotifier = ValueNotifier(false);
+  late final _previewShowing = Listenable.merge([
+    _activePreviewKeyNotifier,
+    _previewReadyNotifier,
+  ]);
   bool get _previewReady => _previewReadyNotifier.value;
   set _previewReady(bool value) {
     if (_previewReadyNotifier.value != value) {
@@ -1092,10 +1090,10 @@ class HomeRowListState extends State<HomeRowList>
   /// [_overlayBottom] for a row that doesn't show its details in the band.
   double _plainOverlayBottom = 0;
   // Row widgets from the last build by row id, kept while only the rows' own
-  // data changes, so a page landing in one row rebuilds only that row.
+  // data changes, so a page landing in one row rebuilds only that row, and a
+  // screen opening or closing over the rows rebuilds none of them.
   final Map<String, ({HomeRow row, int index, Widget widget})> _builtRows = {};
   Object? _builtRowsInputs;
-  bool _rowsOnlyChanged = false;
   bool _rowsStale = false;
   static const _previewScrollThreshold = 150.0;
   static const _previewOpenTimeout = Duration(seconds: 10);
@@ -1139,6 +1137,8 @@ class HomeRowListState extends State<HomeRowList>
   double get _previewAudioLevel =>
       widget.prefs.get(UserPreferences.previewVolume).toDouble();
 
+  /// Rebuilds every row. [super.setState] keeps the ones nothing has changed
+  /// for, which is enough to show or hide the media bar or the info band.
   @override
   void setState(VoidCallback fn) {
     _rowsStale = true;
@@ -1148,12 +1148,14 @@ class HomeRowListState extends State<HomeRowList>
   @override
   void didUpdateWidget(covariant HomeRowList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _rowsStale = true;
     final rowsChanged = !listEquals(
       oldWidget.viewModel.rows,
       widget.viewModel.rows,
     );
-    if (rowsChanged || oldWidget.prefs != widget.prefs) {
+    if (rowsChanged ||
+        oldWidget.prefs != widget.prefs ||
+        oldWidget.topBarExtent != widget.topBarExtent) {
+      _rowsStale = true;
       _invalidateStaticRowHeightCache();
     }
   }
@@ -1413,6 +1415,9 @@ class HomeRowListState extends State<HomeRowList>
   @override
   void initState() {
     super.initState();
+    if (_route case final route?) {
+      routeLifecycleObserver.subscribe(this, route);
+    }
     HardwareKeyboard.instance.addHandler(_handleLateHardwareKey);
     FocusManager.instance.addEarlyKeyEventHandler(_handleEarlyKey);
     _scrollController.addListener(_onScroll);
@@ -1479,7 +1484,6 @@ class HomeRowListState extends State<HomeRowList>
       _updateOffsets();
       _clearSelectionOnceEmpty();
       if (!mounted) return;
-      _rowsOnlyChanged = true;
       super.setState(() {});
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1603,8 +1607,6 @@ class HomeRowListState extends State<HomeRowList>
     final focusedRowSpacing =
         PlatformDetection.isTV &&
             !fullScreenRows &&
-            !showInfoOverlay &&
-            !_isCompactClassicMode &&
             !_rowShowsBand(_activeFocusedRowIndex)
         ? _focusedRowExtraSpacing * 2
         : 0.0;
@@ -1640,13 +1642,6 @@ class HomeRowListState extends State<HomeRowList>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _rowsStale = true;
-    final route = ModalRoute.of(context);
-    if (route == null || route == _observedRoute) return;
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-    }
-    _observedRoute = route;
-    routeLifecycleObserver.subscribe(this, route);
   }
 
   @override
@@ -1673,10 +1668,7 @@ class HomeRowListState extends State<HomeRowList>
 
   @override
   void dispose() {
-    if (_observedRoute != null) {
-      routeLifecycleObserver.unsubscribe(this);
-      _observedRoute = null;
-    }
+    routeLifecycleObserver.unsubscribe(this);
     _focusedGame.dispose();
     _screensaver.setHomePreviewActive(false);
     HardwareKeyboard.instance.removeHandler(_handleLateHardwareKey);
@@ -2662,6 +2654,10 @@ class HomeRowListState extends State<HomeRowList>
         (mediaBarState is MediaBarReady && mediaBarState.items.isNotEmpty);
   }
 
+  late final _route = RouteListener.routeOf(context);
+
+  bool get isOnTop => _route?.isCurrent ?? true;
+
   bool _isHomeRouteActive() {
     // Other hosts are pushed over Home, and a push leaves the router's
     // location on Home's path, so only their own route can tell.
@@ -2670,8 +2666,7 @@ class HomeRowListState extends State<HomeRowList>
     final onHomePath =
         path == widget.hostRoute || path.startsWith('${widget.hostRoute}/');
     if ((hostIsHome && !onHomePath) || !mounted) return false;
-    final route = ModalRoute.of(context);
-    return route?.isCurrent ?? true;
+    return isOnTop;
   }
 
   bool _mayRestoreHomeFocus() {
@@ -2883,17 +2878,8 @@ class HomeRowListState extends State<HomeRowList>
 
   /// The media bar's slot in the list. A peeking first row starts higher up,
   /// over the bottom of the bar.
-  double _mediaBarExtent() {
-    if (_rowPeek > 0) {
-      return _peekedBarHeight() - _rowPeek;
-    }
-    final height = _mediaBarHeight();
-    final compactBannerLayout =
-        PlatformDetection.isTV &&
-        _isBannerMode() &&
-        widget.prefs.get(UserPreferences.compactBannerEnabled);
-    return compactBannerLayout ? (height * (5 / 6)) - 24.0 : height;
-  }
+  double _mediaBarExtent() =>
+      _rowPeek > 0 ? _peekedBarHeight() - _rowPeek : _mediaBarHeight();
 
   /// How tall the bar draws under a peeking row: the whole screen, or the
   /// height a theme's tree gives it.
@@ -3112,7 +3098,7 @@ class HomeRowListState extends State<HomeRowList>
 
     if (_isMediaBarIncluded()) {
       if (mounted && !_mediaBarVisible) {
-        setState(() => _mediaBarVisible = true);
+        super.setState(() => _mediaBarVisible = true);
       }
       if (_mediaBarFocusNode.context != null) {
         _mediaBarFocusNode.requestFocus();
@@ -3223,7 +3209,7 @@ class HomeRowListState extends State<HomeRowList>
       _finishSharedPreview(releaseResources: true);
       widget.onItemSelected(null, preserveBackground: _isAyaMode());
       if (mounted) {
-        setState(() {
+        super.setState(() {
           _infoRevealedNotifier.value = false;
           _mediaBarVisible = true;
           _activeFocusedRowIndex = null;
@@ -3285,7 +3271,7 @@ class HomeRowListState extends State<HomeRowList>
           generation == _verticalNavGeneration &&
           !_mediaBarFocusNode.hasFocus) {
         if (!_mediaBarVisible) {
-          setState(() => _mediaBarVisible = true);
+          super.setState(() => _mediaBarVisible = true);
         }
         _requestMediaBarFocus(force: true);
       }
@@ -3560,12 +3546,10 @@ class HomeRowListState extends State<HomeRowList>
             row.rowType != HomeRowType.watchParties &&
             row.rowType != HomeRowType.libraryTilesSmall &&
             !isGameHomeRow(row));
-    final headerPaddingTop = _isCompactClassicMode
-        ? 4.0
-        : homeRowHeaderTop(isRowsV2);
-    final headerPaddingBottom = row.id == 'mdblist_watching_now'
+    final headerPaddingTop = homeRowHeaderTop(isRowsV2);
+    final headerPaddingBottom = (row.id == 'mdblist_watching_now')
         ? 12.0
-        : (isRowsV2 ? 1.0 : (_isCompactClassicMode ? 2.0 : 4.0));
+        : (isRowsV2 ? 1.0 : 8.0);
     final titleHeight = 20.0 * metadataScale;
     final subtitleHeight = hasSubtitle
         ? ((row.id == 'mdblist_watching_now' ? 26.0 : 18.0) * metadataScale)
@@ -3740,10 +3724,6 @@ class HomeRowListState extends State<HomeRowList>
   double? _restingOffsetForRow(int rowIndex) {
     if (!_scrollController.hasClients) return null;
     if (rowIndex < 0 || rowIndex >= _rowTopOffsets.length) return null;
-    // MF-02: hold the first two rows below the Media Bar in place.
-    if (PlatformDetection.isTV && _isCompactClassicMode && rowIndex < 2) {
-      return 0.0;
-    }
     final useTvBand = expandedHomeRows(widget.prefs);
     final targetTop = useTvBand
         ? _tvTargetTopForRow(rowIndex)
@@ -4189,12 +4169,10 @@ class HomeRowListState extends State<HomeRowList>
                 .localToGlobal(Offset.zero, ancestor: viewportObj)
                 .dy;
             final targetOffset =
-                PlatformDetection.isTV && _isCompactClassicMode && target < 2
-                ? 0.0
-                : (_scrollController.offset +
-                          rowTopInViewport -
-                          _desktopRowFocusTargetTop(target))
-                      .clamp(0.0, _scrollController.position.maxScrollExtent);
+                (_scrollController.offset +
+                        rowTopInViewport -
+                        _desktopRowFocusTargetTop(target))
+                    .clamp(0.0, _scrollController.position.maxScrollExtent);
             _animateRowScroll(targetOffset).whenComplete(() {
               if (!navComplete.isCompleted) navComplete.complete();
             });
@@ -4266,7 +4244,7 @@ class HomeRowListState extends State<HomeRowList>
           !_isBannerMode() &&
           !_isAyaMode() &&
           !_isBookshelfMode()) {
-        setState(() => _mediaBarVisible = false);
+        super.setState(() => _mediaBarVisible = false);
       }
     } else if (_activeFocusedRowIndex == rowIndex) {
       if (_isSidebarFocus) {
@@ -4968,7 +4946,9 @@ class HomeRowListState extends State<HomeRowList>
           ),
           child: SizedBox(
             height: carouselPanelHeight(scale),
-            child: _buildCarouselPanel(row, scale),
+            child: StaggeredBuild(
+              builder: (_) => _buildCarouselPanel(row, scale),
+            ),
           ),
         ),
       ],
@@ -5082,22 +5062,14 @@ class HomeRowListState extends State<HomeRowList>
 
   /// Extra room the classic rows setting asks for. Library rows are left out,
   /// since their grid sizes itself and padding there overlaps the next row.
-  bool get _isCompactClassicMode =>
-      !widget.prefs.get(UserPreferences.homeRowsStyle).usesModernCards &&
-      widget.prefs.get(UserPreferences.compactClassicHomeRowEnabled);
-
   double _classicRowPadding(HomeRow row, UserPreferences prefs) {
     if (expandedHomeRows(prefs) || _isLibraryRow(row)) return 0.0;
+    // Tile rows keep Classic cards on a Modern page but sit as close to the
+    // rows around them as Modern rows do.
     if (HomeRowLook.of(row, prefs).modernSpacing) {
       return modernLabelRowPadding(prefs);
     }
-    final stored = prefs.get(UserPreferences.classicHomeRowsPadding);
-    if (PlatformDetection.isTV && _isCompactClassicMode && stored == 30) {
-      return stored - _tvCompactClassicRowSpacingTrim;
-    }
-    final padding = stored.toDouble();
-    if (PlatformDetection.useMobileUi) return padding;
-    return (padding - 10).clamp(0.0, double.infinity);
+    return classicRowPadding(prefs);
   }
 
   /// Where row [rowIndex]'s top settles in the viewport once scrolled to.
@@ -5371,9 +5343,9 @@ class HomeRowListState extends State<HomeRowList>
       : math.max(_safeTop + 56, _infoTopPadding());
 
   Widget _buildRows(BuildContext context) {
-    final rowsOnlyChanged = _rowsOnlyChanged && !_rowsStale;
-    _rowsOnlyChanged = _rowsStale = false;
-    if (!rowsOnlyChanged) _builtRows.clear();
+    final rowsStale = _rowsStale;
+    _rowsStale = false;
+    if (rowsStale) _builtRows.clear();
     final rows = widget.viewModel.rows;
     // Guard against a stale focused-row index pointing past the end of the
     // (potentially shorter) new row list
@@ -5406,23 +5378,11 @@ class HomeRowListState extends State<HomeRowList>
     final mediaBarUnderRows =
         mediaBarMode == UserPreferences.mediaBarModeMoonfin ||
         mediaBarMode == UserPreferences.mediaBarModeMakd;
-    final baseMediaBarHeight = _rowPeek == 0
+    final mediaBarHeight = _rowPeek == 0
         ? _mediaBarHeight()
         : mediaBarUnderRows
         ? _peekedBarHeight()
         : MediaQuery.sizeOf(context).height - _rowPeekCover;
-    // MF-01 compact TV mode ends the media-bar slot at the compact image's
-    // existing lower edge (five-sixths of the original 320px bar). The image
-    // can then grow upward to a 20px top inset without moving that lower edge,
-    // and the first Home row starts immediately beneath the compact bar.
-    final compactBannerLayout =
-        _rowPeek == 0 &&
-        PlatformDetection.isTV &&
-        bannerMode &&
-        prefs.get(UserPreferences.compactBannerEnabled);
-    final mediaBarHeight = compactBannerLayout
-        ? (baseMediaBarHeight * (5 / 6)) - 24.0
-        : baseMediaBarHeight;
     final mediaBarRowPeek = mediaBarUnderRows ? _rowPeekCover : 0.0;
     // The peeking row steps aside with the navbar while a trailer fills the
     // screen.
@@ -5475,6 +5435,8 @@ class HomeRowListState extends State<HomeRowList>
     // row's spacing, and rows only read their tops where there is none.
     final rowsInputs = (
       _layoutPrefsVersion,
+      ThemeRegistry.active,
+      Localizations.localeOf(context),
       rowTopOffsets.firstOrNull,
       rowExtents,
       overlayBottom,
@@ -5483,7 +5445,7 @@ class HomeRowListState extends State<HomeRowList>
       rowLeftInset,
       headerCount,
     );
-    final reuseRows = rowsOnlyChanged && rowsInputs == _builtRowsInputs;
+    final reuseRows = !rowsStale && rowsInputs == _builtRowsInputs;
     if (!reuseRows) _builtRows.clear();
     _builtRowsInputs = rowsInputs;
     Widget keepRow(HomeRow row, int index, Widget built) {
@@ -5841,9 +5803,9 @@ class HomeRowListState extends State<HomeRowList>
                     if (row.isLoading) {
                       final itemWidget = Padding(
                         padding: EdgeInsets.only(left: rowLeftInset),
-                        child: ValueListenableBuilder<double>(
-                          valueListenable: _scrollOffsetNotifier,
-                          builder: (context, scrollOffset, _) {
+                        child: ListenableBuilder(
+                          listenable: _rowShiftInputs,
+                          builder: (context, _) {
                             return _buildShiftedRow(
                               child: shownRowChild,
                               rowIndex: rowIndex,
@@ -5864,9 +5826,9 @@ class HomeRowListState extends State<HomeRowList>
                       return itemWidget;
                     }
 
-                    final shiftedRow = ValueListenableBuilder<double>(
-                      valueListenable: _scrollOffsetNotifier,
-                      builder: (context, scrollOffset, _) {
+                    final shiftedRow = ListenableBuilder(
+                      listenable: _rowShiftInputs,
+                      builder: (context, _) {
                         return _buildShiftedRow(
                           child: shownRowChild,
                           rowIndex: rowIndex,
@@ -5889,8 +5851,6 @@ class HomeRowListState extends State<HomeRowList>
                               vertical:
                                   (PlatformDetection.isTV &&
                                       !fullScreenRows &&
-                                      !showInfoOverlay &&
-                                      !_isCompactClassicMode &&
                                       !_rowShowsBand(rowIndex) &&
                                       rowIndex == activeRowIndex)
                                   ? _focusedRowExtraSpacing
@@ -6294,6 +6254,8 @@ class HomeRowListState extends State<HomeRowList>
               ],
               imageUrl: contentId == null
                   ? null
+                  : card.contentType == 'Episode'
+                  ? client.imageApi.getPrimaryImageUrl(contentId, maxWidth: 480)
                   : client.imageApi.getBackdropImageUrl(
                       contentId,
                       maxWidth: 480,
@@ -6521,19 +6483,11 @@ class HomeRowListState extends State<HomeRowList>
           maxImageHeight + (classicCardCaptionHeight * metadataScale);
     }
 
-    final rowPadding = (_isCompactClassicMode ? 2.0 : 5.0) * metadataScale;
-    final bottomPadding = (_isCompactClassicMode && row.id == 'resume')
-        ? _compactClassicResumeBottomPadding
-        : rowPadding;
-    final focusBorderHeadroom = isRowsV2 ? 0.0 : 4.0;
+    final rowPadding = 5.0 * metadataScale;
     final headroom = look.modernSpacing
         ? 0.0
-        : math.max(
-            focusBorderHeadroom,
-            _focusHeadroom(maxImageHeight, cardExpansion),
-          );
-    final lockedRowHeight =
-        maxCardHeight + rowPadding + headroom + bottomPadding;
+        : _focusHeadroom(maxImageHeight, cardExpansion);
+    final lockedRowHeight = maxCardHeight + headroom + 2 * rowPadding;
 
     final subtitle = _rowSubtitle(row, l10n);
     final hasSubtitle = subtitle != null && subtitle.isNotEmpty;
@@ -6725,9 +6679,7 @@ class HomeRowListState extends State<HomeRowList>
               late final double ar;
               late final double width;
               late final String? imageUrl;
-              String? fallbackImageUrl;
               String? v2PosterUrl;
-              String? v2PosterFallbackUrl;
               final canUseExpandedV2Card =
                   isRowsV2 &&
                   v2Open > 0 &&
@@ -6758,32 +6710,15 @@ class HomeRowListState extends State<HomeRowList>
                       : (glide == null
                             ? v2FocusedAspect
                             : width / v2ImageHeight);
-                  final posterSeriesThumbs = item.type == 'Episode'
-                      ? true
-                      : useSeriesThumbs;
                   final posterUrl = v2PosterUrl = _cachedRowImageUrl(
                     item,
                     imageApi,
                     v2ImageHeight,
                     ImageType.poster,
-                    posterSeriesThumbs,
+                    item.type == 'Episode' ? true : useSeriesThumbs,
                     requestScale,
                     isMyMediaRow: row.rowType == HomeRowType.libraryTiles,
                   );
-                  final serverPosterUrl =
-                      BetterPostersService.isPosterUrl(posterUrl)
-                      ? _cachedRowImageUrl(
-                          item,
-                          imageApi,
-                          v2ImageHeight,
-                          ImageType.poster,
-                          posterSeriesThumbs,
-                          requestScale,
-                          isMyMediaRow: row.rowType == HomeRowType.libraryTiles,
-                          includeExternal: false,
-                        )
-                      : null;
-                  v2PosterFallbackUrl = serverPosterUrl;
                   imageUrl = canUseExpandedV2Card
                       ? (_resolveV2FocusedImageUrl(
                               item,
@@ -6794,7 +6729,6 @@ class HomeRowListState extends State<HomeRowList>
                             ) ??
                             posterUrl)
                       : posterUrl;
-                  if (imageUrl == posterUrl) fallbackImageUrl = serverPosterUrl;
                 }
               } else {
                 final image = _unfocusedCardImage(
@@ -6808,7 +6742,6 @@ class HomeRowListState extends State<HomeRowList>
                 ar = image.aspectRatio;
                 width = image.width;
                 imageUrl = image.url;
-                fallbackImageUrl = image.fallbackUrl;
               }
               // A My Media card with no poster of its own shows the library's
               // wide art.
@@ -6845,409 +6778,364 @@ class HomeRowListState extends State<HomeRowList>
                 widget.prefs.resolveMediaPreviewMode(),
               );
 
-              return ValueListenableBuilder<String?>(
-                valueListenable: _activePreviewKeyNotifier,
-                builder: (context, activePreviewKey, _) {
-                  return ValueListenableBuilder<bool>(
-                    valueListenable: _previewReadyNotifier,
-                    builder: (context, previewReady, _) {
-                      final showPreviewVideo =
-                          activePreviewKey == previewKey && previewReady;
+              Widget cardShowing(BuildContext context, bool showPreviewVideo) {
+                void navigateToItem() {
+                  if (_playedOnSelect(row, item)) return;
+                  if (row.rowType == HomeRowType.libraryTiles) {
+                    _navigateToLibrary(context, item);
+                  } else if (row.rowType == HomeRowType.genres &&
+                      row.id == 'genres') {
+                    context.push(
+                      Destinations.genre(
+                        item.name,
+                        genreId: item.id,
+                        serverId: item.serverId,
+                      ),
+                    );
+                  } else if (row.rowType == HomeRowType.studios &&
+                      row.id == 'studios') {
+                    context.push(
+                      Destinations.studio(item.name, serverId: item.serverId),
+                    );
+                  } else if (item.serverId == 'seerr') {
+                    _navigateToSeerrItem(context, item);
+                  } else {
+                    _openItem(item);
+                  }
+                }
 
-                      void navigateToItem() {
-                        if (_playedOnSelect(row, item)) return;
-                        if (row.rowType == HomeRowType.libraryTiles) {
-                          _navigateToLibrary(context, item);
-                        } else if (row.rowType == HomeRowType.genres &&
-                            row.id == 'genres') {
-                          context.push(
-                            Destinations.genre(
-                              item.name,
-                              genreId: item.id,
-                              serverId: item.serverId,
-                            ),
-                          );
-                        } else if (row.rowType == HomeRowType.studios &&
-                            row.id == 'studios') {
-                          context.push(
-                            Destinations.studio(
-                              item.name,
-                              serverId: item.serverId,
-                            ),
-                          );
-                        } else if (item.serverId == 'seerr') {
-                          _navigateToSeerrItem(context, item);
-                        } else {
-                          _openItem(item);
-                        }
-                      }
+                final String cardTitle;
+                final String? cardSubtitle;
+                final Widget? cardSubtitleWidget;
 
-                      final String cardTitle;
-                      final String? cardSubtitle;
-                      final Widget? cardSubtitleWidget;
-
-                      if (item.type == 'Episode') {
-                        final episodeInfo = item.seasonEpisodeCode;
-                        cardTitle = item.seriesName ?? item.name;
-                        if (isRowsV2 && effectiveV2Focused) {
-                          cardSubtitle = null;
-                          final row2Text = episodeInfo != null
-                              ? '$episodeInfo - ${item.name}'
-                              : item.name;
-                          final row3Text = homeRowModernMetadataLine(item);
-                          final glow = ThemeRegistry.active.textGlow.isNotEmpty;
-                          final baseTextStyle =
-                              Theme.of(context).textTheme.bodySmall ??
-                              const TextStyle(fontSize: 12);
-                          final subtitleColor = AppColorScheme.accentTitles
-                              ? AppColorScheme.accentSecondary
-                              : Theme.of(context).colorScheme.onSurface
-                                    .withAlpha(180);
-                          final subtitleStyle = baseTextStyle.copyWith(
-                            color: subtitleColor,
-                            fontWeight: glow ? FontWeight.w600 : null,
-                            shadows: glow
-                                ? const [
-                                    Shadow(blurRadius: 4, color: Colors.black),
-                                    Shadow(
-                                      blurRadius: 6,
-                                      color: Colors.black87,
-                                    ),
-                                  ]
-                                : const [
-                                    Shadow(
-                                      blurRadius: 4,
-                                      color: Colors.black54,
-                                    ),
-                                  ],
-                          );
-
-                          cardSubtitleWidget = Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                row2Text,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: subtitleStyle,
-                              ),
-                              if (look.details != HomeRowDetails.off) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  row3Text,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: subtitleStyle,
-                                ),
-                              ],
+                if (item.type == 'Episode') {
+                  final episodeInfo = item.seasonEpisodeLabel(l10n);
+                  cardTitle = item.seriesName ?? item.name;
+                  if (isRowsV2 && effectiveV2Focused) {
+                    cardSubtitle = null;
+                    final row2Text = episodeInfo != null
+                        ? '$episodeInfo - ${item.name}'
+                        : item.name;
+                    final row3Text = homeRowModernMetadataLine(item);
+                    final glow = ThemeRegistry.active.textGlow.isNotEmpty;
+                    final baseTextStyle =
+                        Theme.of(context).textTheme.bodySmall ??
+                        const TextStyle(fontSize: 12);
+                    final subtitleColor = AppColorScheme.accentTitles
+                        ? AppColorScheme.accentSecondary
+                        : Theme.of(context).colorScheme.onSurface
+                              .withAlpha(180);
+                    final subtitleStyle = baseTextStyle.copyWith(
+                      color: subtitleColor,
+                      fontWeight: glow ? FontWeight.w600 : null,
+                      shadows: glow
+                          ? const [
+                              Shadow(blurRadius: 4, color: Colors.black),
+                              Shadow(blurRadius: 6, color: Colors.black87),
+                            ]
+                          : const [
+                              Shadow(blurRadius: 4, color: Colors.black54),
                             ],
-                          );
-                        } else if (isRowsV2) {
-                          cardSubtitle = episodeInfo ?? item.name;
-                          cardSubtitleWidget = null;
-                        } else {
-                          // Classic cards never expand, so their one subtitle line carries
-                          // the episode name alongside the numbers.
-                          cardSubtitle = episodeInfo != null
-                              ? '$episodeInfo - ${item.name}'
-                              : item.name;
-                          cardSubtitleWidget = null;
-                        }
-                      } else if (isRowsV2 && item.type == 'Season') {
-                        cardTitle = item.seriesName ?? item.name;
-                        cardSubtitle = item.name;
-                        cardSubtitleWidget = null;
-                      } else {
-                        cardTitle = item.name;
-                        final showUserRatings =
-                            item.rawData['ShowUserRatings'] == true;
-                        final userRating =
-                            item.rawData['UserRating'] as String? ?? '';
-                        if (showUserRatings && userRating.isNotEmpty) {
-                          cardSubtitle = userRating;
-                        } else {
-                          cardSubtitle =
-                              (canUseExpandedV2Card &&
-                                  effectiveV2Focused &&
-                                  row.id != 'radarr_calendar' &&
-                                  row.id != 'sonarr_calendar' &&
-                                  row.id != 'merged_calendar')
-                              ? homeRowModernMetadataLine(item)
-                              : item.subtitle;
-                        }
-                        cardSubtitleWidget = null;
-                      }
+                    );
 
-                      // Seerr genre cards print their name across the artwork,
-                      // the way the Jellyfin genre row does.
-                      final isSeerrGenreCard =
-                          isSeerrFilterRow(row) && item.type == 'Genre';
-                      final isWatchingNow = row.id == 'mdblist_watching_now';
-                      final card = MediaCard(
-                        animeMarkerItemId: (isSeerrGenreCard || isWatchingNow)
-                            ? null
-                            : item.id,
-                        posterBadgeItemId:
-                            isSeerrGenreCard ||
-                                isWatchingNow ||
-                                item.serverId == 'seerr'
-                            ? null
-                            : item.id,
-                        recordingItemId: (isSeerrGenreCard || isWatchingNow)
-                            ? null
-                            : item.id,
-                        // Carousel cards carry no name, not even over missing art,
-                        // since the panel under the row shows it. Genre, studio and
-                        // network tiles keep it, since their art is the name.
-                        title: isWatchingNow
-                            ? item.name
-                            : (isCarousel &&
-                                      row.rowType != HomeRowType.genres &&
-                                      item.type != 'Network' &&
-                                      item.type != 'Studio'
-                                  ? null
-                                  : cardTitle),
-                        showLabel: !isWatchingNow && !isCarousel,
-                        imageOverlays: isWatchingNow
-                            ? _buildWatchingNowOverlays(item, l10n)
-                            : (isSeerrGenreCard
-                                  ? [
-                                      Positioned.fill(
-                                        child: SeerrGenreLabel(name: item.name),
-                                      ),
-                                    ]
-                                  : mergedServerCountOverlays(context, item)),
-                        imageUnderlays: [
-                          if (glide != null &&
-                              canUseExpandedV2Card &&
-                              v2PosterUrl != null &&
-                              v2PosterUrl != imageUrl &&
-                              modernPosterOpacity(v2Open) > 0)
-                            Positioned(
-                              left: 0,
-                              top: 0,
-                              bottom: 0,
-                              width: v2PortraitWidth,
-                              child: Opacity(
-                                opacity: modernPosterOpacity(v2Open),
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    if (v2PosterFallbackUrl != null)
-                                      BoundedNetworkImage(
-                                        imageUrl: v2PosterFallbackUrl,
-                                        fit: BoxFit.cover,
-                                        fadeInDuration: Duration.zero,
-                                        maxWidth: MediaCard.decodeMaxWidthFor(
-                                          v2PortraitAspect,
-                                        ),
-                                      ),
-                                    BoundedNetworkImage(
-                                      imageUrl: v2PosterUrl,
-                                      fit: BoxFit.cover,
-                                      fadeInDuration: Duration.zero,
-                                      maxWidth: MediaCard.decodeMaxWidthFor(
-                                        v2PortraitAspect,
-                                      ),
-                                      cacheManager:
-                                          BetterPostersService.cacheManagerForUrl(
-                                            v2PosterUrl,
-                                          ),
-                                      priority: v2PosterFallbackUrl != null
-                                          ? ImageFetchPriority.low
-                                          : ImageFetchPriority.normal,
-                                      errorBuilder: (_, _, _) =>
-                                          v2PosterFallbackUrl != null
-                                          ? const SizedBox.shrink()
-                                          : const Icon(Icons.movie_outlined),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                        imageSourceAspectRatio:
-                            glide != null && canUseExpandedV2Card
-                            ? v2FocusedAspect
-                            : null,
-                        subtitle: cardSubtitle,
-                        subtitleWidget: cardSubtitleWidget,
-                        imageUrl: imageUrl,
-                        fallbackImageUrl: fallbackImageUrl,
-                        cacheManager: BetterPostersService.cacheManagerForUrl(
-                          imageUrl,
+                    cardSubtitleWidget = Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          row2Text,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: subtitleStyle,
                         ),
-                        art: libraryArt,
+                        if (look.details != HomeRowDetails.off) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            row3Text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: subtitleStyle,
+                          ),
+                        ],
+                      ],
+                    );
+                  } else if (isRowsV2) {
+                    cardSubtitle = episodeInfo ?? item.name;
+                    cardSubtitleWidget = null;
+                  } else {
+                    // Classic cards never expand, so their one subtitle line carries
+                    // the episode name alongside the numbers.
+                    cardSubtitle = episodeInfo != null
+                        ? '$episodeInfo - ${item.name}'
+                        : item.name;
+                    cardSubtitleWidget = null;
+                  }
+                } else if (isRowsV2 && item.type == 'Season') {
+                  cardTitle = item.seriesName ?? item.name;
+                  cardSubtitle = item.name;
+                  cardSubtitleWidget = null;
+                } else {
+                  cardTitle = item.name;
+                  final showUserRatings =
+                      item.rawData['ShowUserRatings'] == true;
+                  final userRating =
+                      item.rawData['UserRating'] as String? ?? '';
+                  if (showUserRatings && userRating.isNotEmpty) {
+                    cardSubtitle = userRating;
+                  } else {
+                    cardSubtitle =
+                        (canUseExpandedV2Card &&
+                            effectiveV2Focused &&
+                            row.id != 'radarr_calendar' &&
+                            row.id != 'sonarr_calendar' &&
+                            row.id != 'merged_calendar')
+                        ? homeRowModernMetadataLine(item)
+                        : item.subtitle;
+                  }
+                  cardSubtitleWidget = null;
+                }
+
+                // Seerr genre cards print their name across the artwork,
+                // the way the Jellyfin genre row does.
+                final isSeerrGenreCard =
+                    isSeerrFilterRow(row) && item.type == 'Genre';
+                final isWatchingNow = row.id == 'mdblist_watching_now';
+                final card = MediaCard(
+                  animeMarkerItemId: (isSeerrGenreCard || isWatchingNow)
+                      ? null
+                      : item.id,
+                  posterBadgeItemId:
+                      isSeerrGenreCard ||
+                          isWatchingNow ||
+                          item.serverId == 'seerr'
+                      ? null
+                      : item.id,
+                  recordingItemId: (isSeerrGenreCard || isWatchingNow)
+                      ? null
+                      : item.id,
+                  // Carousel cards carry no name, not even over missing art,
+                  // since the panel under the row shows it. Genre, studio and
+                  // network tiles keep it, since their art is the name.
+                  title: isWatchingNow
+                      ? item.name
+                      : (isCarousel &&
+                                row.rowType != HomeRowType.genres &&
+                                item.type != 'Network' &&
+                                item.type != 'Studio'
+                            ? null
+                            : cardTitle),
+                  showLabel: !isWatchingNow && !isCarousel,
+                  imageOverlays: isWatchingNow
+                      ? _buildWatchingNowOverlays(item, l10n)
+                      : (isSeerrGenreCard
+                            ? [
+                                Positioned.fill(
+                                  child: SeerrGenreLabel(name: item.name),
+                                ),
+                              ]
+                            : mergedServerCountOverlays(context, item)),
+                  imageUnderlays: [
+                    if (glide != null &&
+                        canUseExpandedV2Card &&
+                        v2PosterUrl != null &&
+                        v2PosterUrl != imageUrl &&
+                        modernPosterOpacity(v2Open) > 0)
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        bottom: 0,
+                        width: v2PortraitWidth,
+                        child: Opacity(
+                          opacity: modernPosterOpacity(v2Open),
+                          child: BoundedNetworkImage(
+                            imageUrl: v2PosterUrl,
+                            fit: BoxFit.cover,
+                            fadeInDuration: Duration.zero,
+                            maxWidth: MediaCard.decodeMaxWidthFor(
+                              v2PortraitAspect,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                  imageSourceAspectRatio: glide != null && canUseExpandedV2Card
+                      ? v2FocusedAspect
+                      : null,
+                  subtitle: cardSubtitle,
+                  subtitleWidget: cardSubtitleWidget,
+                  imageUrl: imageUrl,
+                  art: libraryArt,
+                  width: width,
+                  aspectRatio: ar,
+                  // Safe to compare doubles here, since ar is assigned
+                  // this same constant and audio and Seerr filter rows
+                  // already get a different ratio.
+                  isBanner: ar == kBannerAspectRatio,
+                  classicHomeLabel: !isRowsV2,
+                  focusGrowsDown: true,
+                  isFavorite: item.isFavorite,
+                  isPlayed: item.isPlayed,
+                  unplayedCount: hideUnwatchedCount
+                      ? null
+                      : item.unplayedItemCount,
+                  playedPercentage: hideWatchProgress
+                      ? null
+                      : item.playedPercentage,
+                  watchedBehavior: watchedBehavior,
+                  itemType: item.type,
+                  seerrMediaType: showMediaTypeBadges
+                      ? item.seerrMediaType
+                      : null,
+                  seerrStatus: item.seerrStatus,
+                  fitImage: hasWideProgramImage(item),
+                  isGenreFallback:
+                      (row.rowType == HomeRowType.genres &&
+                          row.id == 'genres') &&
+                      (() {
+                        final primaryAr =
+                            item.rawData['PrimaryImageAspectRatio'] as num?;
+                        return primaryAr == null || primaryAr >= 1.0;
+                      })(),
+                  focusColor:
+                      (row.rowType == HomeRowType.genres && row.id == 'genres')
+                      ? ThemeRegistry.active.borders.focusBorder.color
+                      : focusColor,
+                  cardFocusExpansion: _modernSpacing(row)
+                      ? false
+                      : cardExpansion && !showPreviewVideo,
+                  externalIsFocused: v2Highlighted,
+                  suppressImageFocusBorder: showPreviewVideo,
+                  onHoverStart: () {
+                    unawaited(
+                      _revealAndScrollToPinnedInfo(fromMouseHover: true),
+                    );
+                    widget.onItemSelected(item);
+                    if (isCarousel) _carouselIndex(row.id).value = idx;
+                    if (isRowsV2) {
+                      _v2Expansion.hoveredKey.value = previewKey;
+                      if (!row.isAudio) {
+                        _primeV2FocusedRatings(item);
+                      }
+                    }
+                    if (!PlatformDetection.useMobileUi && canPreview) {
+                      _schedulePreview(
+                        item,
+                        delay: _previewStartDelay,
+                        rowIndex: rowIndex,
+                      );
+                    } else {
+                      _finishSharedPreview();
+                    }
+                  },
+                  onHoverEnd: () {
+                    if (isRowsV2) {
+                      if (_v2Expansion.hoveredKey.value == previewKey) {
+                        _v2Expansion.hoveredKey.value = null;
+                      }
+                      _finishSharedPreview();
+                    } else {
+                      _stopPreviewFor(item, rowIndex);
+                    }
+                  },
+                  onLongPress: () => showContextMenu(
+                    context,
+                    item,
+                    onChanged: () => setState(() {}),
+                    isContinueWatchingOrNextUp: _isContinueWatchingOrNextUp(
+                      row,
+                    ),
+                  ),
+                  onTap: () {
+                    if (isV2MobileTouch) {
+                      final opens = _v2Expansion.tapToOpen(previewKey);
+                      _setGrownV2Row(opens ? null : row.id);
+                      if (opens) {
+                        _finishSharedPreview(releaseResources: true);
+                        navigateToItem();
+                      } else {
+                        widget.onItemSelected(item);
+                        _primeV2FocusedRatings(item);
+                        if (isCarousel) _carouselIndex(row.id).value = idx;
+                      }
+                      return;
+                    }
+
+                    if (isRowsV2) _v2Expansion.clearPointer();
+                    _finishSharedPreview(releaseResources: true);
+                    navigateToItem();
+                  },
+                );
+
+                final previewWrappedCard = !canPreview
+                    ? card
+                    : _PreviewCardShell(
+                        card: card,
                         width: width,
                         aspectRatio: ar,
-                        // Safe to compare doubles here, since ar is assigned
-                        // this same constant and audio and Seerr filter rows
-                        // already get a different ratio.
-                        isBanner: ar == kBannerAspectRatio,
-                        classicHomeLabel: !isRowsV2,
-                        focusGrowsDown: true,
-                        isFavorite: item.isFavorite,
-                        isPlayed: item.isPlayed,
-                        unplayedCount: hideUnwatchedCount
-                            ? null
-                            : item.unplayedItemCount,
-                        playedPercentage: hideWatchProgress
-                            ? null
-                            : item.playedPercentage,
-                        watchedBehavior: watchedBehavior,
-                        itemType: item.type,
-                        seerrMediaType: showMediaTypeBadges
-                            ? item.seerrMediaType
+                        showVideo: showPreviewVideo,
+                        useMedia3: showPreviewVideo && _previewUsingMedia3,
+                        controller: _previewController,
+                        appleTvTextureId:
+                            showPreviewVideo && _previewUsingAppleTv
+                            ? _appleTvPreviewPlayer?.textureId
                             : null,
-                        seerrStatus: item.seerrStatus,
-                        fitImage: hasWideProgramImage(item),
-                        isGenreFallback:
-                            (row.rowType == HomeRowType.genres &&
-                                row.id == 'genres') &&
-                            (() {
-                              final primaryAr =
-                                  item.rawData['PrimaryImageAspectRatio']
-                                      as num?;
-                              return primaryAr == null || primaryAr >= 1.0;
-                            })(),
-                        focusColor:
-                            (row.rowType == HomeRowType.genres &&
-                                row.id == 'genres')
-                            ? ThemeRegistry.active.borders.focusBorder.color
-                            : focusColor,
-                        cardFocusExpansion: _modernSpacing(row)
-                            ? false
-                            : cardExpansion && !showPreviewVideo,
-                        externalIsFocused: v2Highlighted,
-                        suppressImageFocusBorder: showPreviewVideo,
-                        onHoverStart: () {
-                          unawaited(
-                            _revealAndScrollToPinnedInfo(fromMouseHover: true),
-                          );
-                          widget.onItemSelected(item);
-                          if (isCarousel) _carouselIndex(row.id).value = idx;
-                          if (isRowsV2) {
-                            _v2Expansion.hoveredKey.value = previewKey;
-                            if (!row.isAudio) {
-                              _primeV2FocusedRatings(item);
-                            }
-                          }
-                          if (!PlatformDetection.useMobileUi && canPreview) {
-                            _schedulePreview(
-                              item,
-                              delay: _previewStartDelay,
-                              rowIndex: rowIndex,
-                            );
-                          } else {
-                            _finishSharedPreview();
-                          }
-                        },
-                        onHoverEnd: () {
-                          if (isRowsV2) {
-                            if (_v2Expansion.hoveredKey.value == previewKey) {
-                              _v2Expansion.hoveredKey.value = null;
-                            }
-                            _finishSharedPreview();
-                          } else {
-                            _stopPreviewFor(item, rowIndex);
-                          }
-                        },
-                        onLongPress: () => showContextMenu(
-                          context,
-                          item,
-                          onChanged: () => setState(() {}),
-                          isContinueWatchingOrNextUp:
-                              _isContinueWatchingOrNextUp(row),
-                        ),
-                        onTap: () {
-                          if (isV2MobileTouch) {
-                            final opens = _v2Expansion.tapToOpen(previewKey);
-                            _setGrownV2Row(opens ? null : row.id);
-                            if (opens) {
-                              _finishSharedPreview(releaseResources: true);
-                              navigateToItem();
-                            } else {
-                              widget.onItemSelected(item);
-                              _primeV2FocusedRatings(item);
-                              if (isCarousel)
-                                _carouselIndex(row.id).value = idx;
-                            }
-                            return;
-                          }
-
-                          if (isRowsV2) _v2Expansion.clearPointer();
-                          _finishSharedPreview(releaseResources: true);
-                          navigateToItem();
-                        },
+                        isFocused: isFocused,
+                        focusColor: focusColor,
                       );
 
-                      final previewWrappedCard = !canPreview
-                          ? card
-                          : _PreviewCardShell(
-                              card: card,
-                              width: width,
-                              aspectRatio: ar,
-                              showVideo: showPreviewVideo,
-                              useMedia3:
-                                  showPreviewVideo && _previewUsingMedia3,
-                              controller: _previewController,
-                              appleTvTextureId:
-                                  showPreviewVideo && _previewUsingAppleTv
-                                  ? _appleTvPreviewPlayer?.textureId
-                                  : null,
-                              isFocused: isFocused,
-                              focusColor: focusColor,
-                            );
-
-                      if (isRowsV2) {
-                        final rowController = _rowHorizontalController(
-                          rowIndex,
-                        );
-                        return ModernExpandingCard(
-                          card: previewWrappedCard,
-                          prefs: prefs,
-                          open: glide != null ? v2Open : null,
-                          details:
-                              showsCardDetails && v2Open >= modernDetailsStart
-                              ? ModernHoverBuilder(
-                                  expansion: _v2Expansion,
-                                  cardKey: previewKey,
-                                  controller: rowController,
-                                  builder: (context, hovered) =>
-                                      _buildV2ExtendedSection(
-                                        item,
-                                        // Ratings are cached under the global item key,
-                                        // so look them up without the row index.
-                                        _previewKeyFor(item),
-                                        cardWidth: width,
-                                        detailsWidth: modernDetailsWidth(
-                                          controller: rowController,
-                                          index: idx,
-                                          itemCount: row.items.length,
-                                          itemExtent: firstCardWidth,
-                                          itemSpacing: itemSpacing,
-                                          // A gliding card is still growing here, so
-                                          // the details are sized for the full card.
-                                          focusedWidth: glide != null
-                                              ? v2FocusedWidthForCurrentViewport
-                                              : width,
-                                          maxWidth: v2ExtendedWidth,
-                                          leadingInset: _kHomeRowLabelInset,
-                                          trailingInset: _kHomeRowTrailingInset,
-                                          hovered: hovered,
-                                        ),
-                                        isAudioRow: row.isAudio,
-                                      ),
-                                )
-                              : null,
-                        );
-                      }
-
-                      return previewWrappedCard;
-                    },
+                if (isRowsV2) {
+                  final rowController = _rowHorizontalController(rowIndex);
+                  return ModernExpandingCard(
+                    card: previewWrappedCard,
+                    prefs: prefs,
+                    open: glide != null ? v2Open : null,
+                    details: showsCardDetails && v2Open >= modernDetailsStart
+                        ? ModernHoverBuilder(
+                            expansion: _v2Expansion,
+                            cardKey: previewKey,
+                            controller: rowController,
+                            builder: (context, hovered) =>
+                                _buildV2ExtendedSection(
+                                  item,
+                                  // Ratings are cached under the global item key,
+                                  // so look them up without the row index.
+                                  _previewKeyFor(item),
+                                  cardWidth: width,
+                                  detailsWidth: modernDetailsWidth(
+                                    controller: rowController,
+                                    index: idx,
+                                    itemCount: row.items.length,
+                                    itemExtent: firstCardWidth,
+                                    itemSpacing: itemSpacing,
+                                    // A gliding card is still growing here, so
+                                    // the details are sized for the full card.
+                                    focusedWidth: glide != null
+                                        ? v2FocusedWidthForCurrentViewport
+                                        : width,
+                                    maxWidth: v2ExtendedWidth,
+                                    leadingInset: _kHomeRowLabelInset,
+                                    trailingInset: _kHomeRowTrailingInset,
+                                    hovered: hovered,
+                                  ),
+                                  isAudioRow: row.isAudio,
+                                ),
+                          )
+                        : null,
                   );
-                },
+                }
+
+                return previewWrappedCard;
+              }
+
+              // A row holds a lot of cards, so only those that can play a preview
+              // watch for one.
+              if (!canPreview) return cardShowing(ctx, false);
+              return SelectorBuilder<bool>(
+                listenable: _previewShowing,
+                select: () =>
+                    _activePreviewKeyNotifier.value == previewKey &&
+                    _previewReadyNotifier.value,
+                builder: cardShowing,
               );
             }
 
@@ -7506,11 +7394,9 @@ class HomeRowListState extends State<HomeRowList>
             Padding(
               padding: EdgeInsets.fromLTRB(
                 _kHomeRowLabelInset,
-                _isCompactClassicMode ? 2.0 : homeRowHeaderTop(isRowsV2),
+                homeRowHeaderTop(isRowsV2),
                 8,
-                isWatchingNow
-                    ? 12.0
-                    : (isRowsV2 ? 1 : (_isCompactClassicMode ? 2.0 : 4)),
+                isWatchingNow ? 12.0 : (isRowsV2 ? 1 : 8),
               ),
               child: Row(
                 children: [
@@ -7769,6 +7655,13 @@ class HomeRowListState extends State<HomeRowList>
       );
       context.push(uri.toString());
     } else {
+      // The plugin names the copy this user can open. Seerr's own record can
+      // point at one that's gone or in a library they don't have.
+      final libraryId = item.rawData['LibraryItemId'] as String?;
+      if (libraryId != null) {
+        context.push(Destinations.item(libraryId));
+        return;
+      }
       final mediaType = item.type == 'Series' || item.type == 'tv'
           ? 'tv'
           : 'movie';
@@ -8106,7 +7999,6 @@ class HomeRowListState extends State<HomeRowList>
             url,
             layoutWidth: image.width,
             maxWidth: MediaCard.decodeMaxWidthFor(image.aspectRatio),
-            cacheManager: BetterPostersService.cacheManagerForUrl(url),
             priority: ImageFetchPriority.low,
           ).whenComplete(() => _rowPrefetchInFlight--).catchError((_) {
             _rowPrefetchedUrls.remove(url);

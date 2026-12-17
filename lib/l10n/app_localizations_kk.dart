@@ -3127,7 +3127,7 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'S$season:E$first-$last';
   }
 
   @override
@@ -5036,8 +5036,7 @@ class AppLocalizationsKk extends AppLocalizations {
   String get showDownloadsButton => 'Show Downloads Button';
 
   @override
-  String get showLibrariesInToolbar =>
-      'Құралдар тақтасында кітапханаларды көрсету';
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
 
   @override
   String get showLibrariesIndividually => 'Show Libraries Individually';
@@ -5349,9 +5348,6 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
-
-  @override
-  String get settingsDelayedSkip => 'Delayed Skip';
 
   @override
   String get mediaBarMode => 'Медиа жолақ стилі';
@@ -12895,6 +12891,9 @@ class AppLocalizationsKk extends AppLocalizations {
   String get settingsSkip => 'Өткізіп жіберу';
 
   @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
   String get settingsDoNothing => 'Ештеңе жасама';
 
   @override
@@ -18309,7 +18308,7 @@ class AppLocalizationsKk extends AppLocalizations {
 
   @override
   String recordPromptSameEpisode(int season, int episode) {
-    return 'Same episode (S${season}E$episode)';
+    return 'Same episode (S$season:E$episode)';
   }
 
   @override
@@ -20381,4 +20380,63 @@ class AppLocalizationsKk extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'The server is still syncing. The new timing shows the next time the subtitles load.';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
+
+  @override
+  String get showLibrariesInButton =>
+      'Құралдар тақтасында кітапханаларды көрсету';
+
+  @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
+  String get favoriteMoviesRow => 'Favorite Movies';
+
+  @override
+  String get favoriteSeriesRow => 'Favorite Series';
+
+  @override
+  String get favoriteEpisodesRow => 'Favorite Episodes';
+
+  @override
+  String get favoritePeopleRow => 'Favorite People';
+
+  @override
+  String get favoriteArtistsRow => 'Favorite Artists';
+
+  @override
+  String get favoriteMusicVideosRow => 'Favorite Music Videos';
+
+  @override
+  String get favoriteAlbumsRow => 'Favorite Albums';
+
+  @override
+  String get favoriteSongsRow => 'Favorite Songs';
 }

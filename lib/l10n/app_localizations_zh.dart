@@ -3053,7 +3053,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'S$season:E$first-$last';
   }
 
   @override
@@ -4883,7 +4883,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showDownloadsButton => '显示下载按钮';
 
   @override
-  String get showLibrariesInToolbar => '在工具栏中显示媒体库';
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
 
   @override
   String get showLibrariesIndividually => '单独显示媒体库';
@@ -5187,9 +5187,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
-
-  @override
-  String get settingsDelayedSkip => 'Delayed Skip';
 
   @override
   String get mediaBarMode => '媒体栏风格';
@@ -12356,6 +12353,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSkip => '跳过';
 
   @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
   String get settingsDoNothing => '什么都不做';
 
   @override
@@ -17399,7 +17399,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUiDescription =>
-      '原生 Apple 风格播放器没有投屏、音频延迟或画中画按钮，其旋转锁定仅在直播电视中可用';
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => '标准';
@@ -19498,6 +19498,64 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'The server is still syncing. The new timing shows the next time the subtitles load.';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
+
+  @override
+  String get showLibrariesInButton => '在工具栏中显示媒体库';
+
+  @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
+  String get favoriteMoviesRow => 'Favorite Movies';
+
+  @override
+  String get favoriteSeriesRow => 'Favorite Series';
+
+  @override
+  String get favoriteEpisodesRow => 'Favorite Episodes';
+
+  @override
+  String get favoritePeopleRow => 'Favorite People';
+
+  @override
+  String get favoriteArtistsRow => 'Favorite Artists';
+
+  @override
+  String get favoriteMusicVideosRow => 'Favorite Music Videos';
+
+  @override
+  String get favoriteAlbumsRow => 'Favorite Albums';
+
+  @override
+  String get favoriteSongsRow => 'Favorite Songs';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -22483,9 +22541,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get showFavoritesButton => '顯示收藏夾按鈕';
-
-  @override
-  String get showLibrariesInToolbar => '在工具列中顯示庫';
 
   @override
   String get navbarAlwaysExpanded => '一律展開導覽列標籤';
@@ -28904,4 +28959,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get readerFontBook => '書籍';
+
+  @override
+  String get showLibrariesInButton => '在工具列中顯示庫';
 }

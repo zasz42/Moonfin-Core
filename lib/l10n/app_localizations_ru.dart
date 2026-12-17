@@ -3172,7 +3172,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'S$season:E$first-$last';
   }
 
   @override
@@ -5097,8 +5097,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get showDownloadsButton => 'Показывать кнопку «Загрузки»';
 
   @override
-  String get showLibrariesInToolbar =>
-      'Показывать библиотеки на панели инструментов';
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
 
   @override
   String get showLibrariesIndividually => 'Показывать библиотеки отдельно';
@@ -5417,9 +5416,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
-
-  @override
-  String get settingsDelayedSkip => 'Delayed Skip';
 
   @override
   String get mediaBarMode => 'Стиль медиабара';
@@ -13019,6 +13015,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsSkip => 'Пропускать автоматически';
 
   @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
   String get settingsDoNothing => 'Ничего не делать';
 
   @override
@@ -18387,7 +18386,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUiDescription =>
-      'В системном плеере Apple недоступны трансляция и «Картинка в картинке», а блокировка поворота работает только в прямом эфире';
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => 'Стандартный';
@@ -20628,4 +20627,63 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'The server is still syncing. The new timing shows the next time the subtitles load.';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
+
+  @override
+  String get showLibrariesInButton =>
+      'Показывать библиотеки на панели инструментов';
+
+  @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
+  String get favoriteMoviesRow => 'Favorite Movies';
+
+  @override
+  String get favoriteSeriesRow => 'Favorite Series';
+
+  @override
+  String get favoriteEpisodesRow => 'Favorite Episodes';
+
+  @override
+  String get favoritePeopleRow => 'Favorite People';
+
+  @override
+  String get favoriteArtistsRow => 'Favorite Artists';
+
+  @override
+  String get favoriteMusicVideosRow => 'Favorite Music Videos';
+
+  @override
+  String get favoriteAlbumsRow => 'Favorite Albums';
+
+  @override
+  String get favoriteSongsRow => 'Favorite Songs';
 }

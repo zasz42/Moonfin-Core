@@ -3152,7 +3152,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'S$season:E$first-$last';
   }
 
   @override
@@ -5082,8 +5082,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get showDownloadsButton => 'Afficher le bouton Téléchargements';
 
   @override
-  String get showLibrariesInToolbar =>
-      'Afficher les bibliothèques dans la barre d’outils';
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
 
   @override
   String get showLibrariesIndividually =>
@@ -5398,9 +5397,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
-
-  @override
-  String get settingsDelayedSkip => 'Delayed Skip';
 
   @override
   String get mediaBarMode => 'Style de la barre média';
@@ -13043,6 +13039,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsSkip => 'Sauter';
 
   @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
   String get settingsDoNothing => 'Ne rien faire';
 
   @override
@@ -18414,7 +18413,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUiDescription =>
-      'Le lecteur de style Apple natif n\'a pas de bouton de diffusion, de décalage audio ni de PiP, et son verrouillage de l\'orientation n\'est disponible que dans la TV en direct';
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => 'Standard';
@@ -20604,4 +20603,63 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'The server is still syncing. The new timing shows the next time the subtitles load.';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Codec inconnu';
+
+  @override
+  String get showLibrariesInButton =>
+      'Afficher les bibliothèques dans la barre d’outils';
+
+  @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
+  String get favoriteMoviesRow => 'Films favoris';
+
+  @override
+  String get favoriteSeriesRow => 'Séries favorites';
+
+  @override
+  String get favoriteEpisodesRow => 'Épisodes favoris';
+
+  @override
+  String get favoritePeopleRow => 'Personnes favorites';
+
+  @override
+  String get favoriteArtistsRow => 'Artistes favoris';
+
+  @override
+  String get favoriteMusicVideosRow => 'Vidéoclips favoris';
+
+  @override
+  String get favoriteAlbumsRow => 'Albums favoris';
+
+  @override
+  String get favoriteSongsRow => 'Chansons favorites';
 }

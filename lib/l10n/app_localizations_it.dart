@@ -3138,7 +3138,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'S$season:E$first-$last';
   }
 
   @override
@@ -5055,7 +5055,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get showDownloadsButton => 'Mostra Pulsante Media Salvati';
 
   @override
-  String get showLibrariesInToolbar => 'Mostra Librerie nella Barra Strumenti';
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
 
   @override
   String get showLibrariesIndividually => 'Mostra Librerie Separatamente';
@@ -5369,9 +5369,6 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
-
-  @override
-  String get settingsDelayedSkip => 'Delayed Skip';
 
   @override
   String get mediaBarMode => 'Stile della barra media';
@@ -12976,6 +12973,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsSkip => 'Salta';
 
   @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
   String get settingsDoNothing => 'Non fare nulla';
 
   @override
@@ -18334,7 +18334,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUiDescription =>
-      'Il lettore nativo in stile Apple non ha i pulsanti Trasmetti, Ritardo audio e PiP, e il suo blocco della rotazione è disponibile solo in TV Live';
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => 'Standard';
@@ -20515,4 +20515,62 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'The server is still syncing. The new timing shows the next time the subtitles load.';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Codec Sconosciuto';
+
+  @override
+  String get showLibrariesInButton => 'Mostra Librerie nella Barra Strumenti';
+
+  @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
+  String get favoriteMoviesRow => 'Film Preferiti';
+
+  @override
+  String get favoriteSeriesRow => 'Serie Preferite';
+
+  @override
+  String get favoriteEpisodesRow => 'Episodi Preferiti';
+
+  @override
+  String get favoritePeopleRow => 'Persone Preferite';
+
+  @override
+  String get favoriteArtistsRow => 'Artisti Preferiti';
+
+  @override
+  String get favoriteMusicVideosRow => 'Video Musicali Preferiti';
+
+  @override
+  String get favoriteAlbumsRow => 'Album Preferiti';
+
+  @override
+  String get favoriteSongsRow => 'Brani Preferiti';
 }

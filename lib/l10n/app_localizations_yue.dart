@@ -3080,7 +3080,7 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season E$first-$last';
+    return 'S$season:E$first-$last';
   }
 
   @override
@@ -4950,7 +4950,7 @@ class AppLocalizationsYue extends AppLocalizations {
   String get showDownloadsButton => 'Show Downloads Button';
 
   @override
-  String get showLibrariesInToolbar => '在工具列中顯示庫';
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
 
   @override
   String get showLibrariesIndividually => 'Show Libraries Individually';
@@ -5255,9 +5255,6 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
-
-  @override
-  String get settingsDelayedSkip => 'Delayed Skip';
 
   @override
   String get mediaBarMode => '媒體欄風格';
@@ -12583,6 +12580,9 @@ class AppLocalizationsYue extends AppLocalizations {
   String get settingsSkip => '跳過';
 
   @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
   String get settingsDoNothing => '什麼都不做';
 
   @override
@@ -17906,7 +17906,7 @@ class AppLocalizationsYue extends AppLocalizations {
 
   @override
   String recordPromptSameEpisode(int season, int episode) {
-    return 'Same episode (S${season}E$episode)';
+    return 'Same episode (S$season:E$episode)';
   }
 
   @override
@@ -19978,6 +19978,64 @@ class AppLocalizationsYue extends AppLocalizations {
   @override
   String get subtitleSyncStillRunning =>
       'The server is still syncing. The new timing shows the next time the subtitles load.';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
+
+  @override
+  String get showLibrariesInButton => '在工具列中顯示庫';
+
+  @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
+  String get favoriteMoviesRow => 'Favorite Movies';
+
+  @override
+  String get favoriteSeriesRow => 'Favorite Series';
+
+  @override
+  String get favoriteEpisodesRow => 'Favorite Episodes';
+
+  @override
+  String get favoritePeopleRow => 'Favorite People';
+
+  @override
+  String get favoriteArtistsRow => 'Favorite Artists';
+
+  @override
+  String get favoriteMusicVideosRow => 'Favorite Music Videos';
+
+  @override
+  String get favoriteAlbumsRow => 'Favorite Albums';
+
+  @override
+  String get favoriteSongsRow => 'Favorite Songs';
 }
 
 /// The translations for Yue Chinese Cantonese, as used in China (`yue_CN`).
@@ -22572,9 +22630,6 @@ class AppLocalizationsYueCn extends AppLocalizationsYue {
 
   @override
   String get showFavoritesButton => '显示收藏夹按钮';
-
-  @override
-  String get showLibrariesInToolbar => '在工具栏中显示库';
 
   @override
   String get navbarOpacity => '导航栏不透明度';
@@ -27407,6 +27462,9 @@ class AppLocalizationsYueCn extends AppLocalizationsYue {
 
   @override
   String get readerFontMono => '单核细胞增多症';
+
+  @override
+  String get showLibrariesInButton => '在工具栏中显示库';
 }
 
 /// The translations for Yue Chinese Cantonese, as used in Hong Kong (`yue_HK`).
@@ -30001,9 +30059,6 @@ class AppLocalizationsYueHk extends AppLocalizationsYue {
 
   @override
   String get showFavoritesButton => '顯示收藏夾按鈕';
-
-  @override
-  String get showLibrariesInToolbar => '在工具列中顯示庫';
 
   @override
   String get navbarOpacity => '導覽列不透明度';
@@ -34835,4 +34890,7 @@ class AppLocalizationsYueHk extends AppLocalizationsYue {
 
   @override
   String get readerFontMono => '單核白血球增多症';
+
+  @override
+  String get showLibrariesInButton => '在工具列中顯示庫';
 }
