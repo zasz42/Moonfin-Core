@@ -2878,8 +2878,16 @@ class HomeRowListState extends State<HomeRowList>
 
   /// The media bar's slot in the list. A peeking first row starts higher up,
   /// over the bottom of the bar.
-  double _mediaBarExtent() =>
-      _rowPeek > 0 ? _peekedBarHeight() - _rowPeek : _mediaBarHeight();
+  double _mediaBarExtent() {
+    if (_rowPeek > 0) return _peekedBarHeight() - _rowPeek;
+    final height = _mediaBarHeight();
+    final compactBannerLayout =
+        activeMediaBarLayout(widget.prefs) == null &&
+        PlatformDetection.isTV &&
+        _isBannerMode() &&
+        widget.prefs.get(UserPreferences.compactBannerEnabled);
+    return compactBannerLayout ? (height * (5 / 6)) - 24.0 : height;
+  }
 
   /// How tall the bar draws under a peeking row: the whole screen, or the
   /// height a theme's tree gives it.
@@ -5378,11 +5386,23 @@ class HomeRowListState extends State<HomeRowList>
     final mediaBarUnderRows =
         mediaBarMode == UserPreferences.mediaBarModeMoonfin ||
         mediaBarMode == UserPreferences.mediaBarModeMakd;
-    final mediaBarHeight = _rowPeek == 0
+    final baseMediaBarHeight = _rowPeek == 0
         ? _mediaBarHeight()
         : mediaBarUnderRows
         ? _peekedBarHeight()
         : MediaQuery.sizeOf(context).height - _rowPeekCover;
+    // MF-01 keeps the Compact Banner at its established TV height: five-sixths
+    // of the standard 320px banner slot, less the 24px lower-edge adjustment.
+    // Keep this in sync with _mediaBarExtent so the first home row stays flush.
+    final compactBannerLayout =
+        _rowPeek == 0 &&
+        activeMediaBarLayout(prefs) == null &&
+        PlatformDetection.isTV &&
+        bannerMode &&
+        prefs.get(UserPreferences.compactBannerEnabled);
+    final mediaBarHeight = compactBannerLayout
+        ? (baseMediaBarHeight * (5 / 6)) - 24.0
+        : baseMediaBarHeight;
     final mediaBarRowPeek = mediaBarUnderRows ? _rowPeekCover : 0.0;
     // The peeking row steps aside with the navbar while a trailer fills the
     // screen.
