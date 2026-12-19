@@ -50,10 +50,7 @@ void main() {
 
   test('a Seerr card shows its backdrop, from a TMDB path or a full URL', () {
     service.setBackground(_seerrCard('/backdrop.jpg'));
-    expect(
-      service.currentUrl,
-      'https://image.tmdb.org/t/p/w1280/backdrop.jpg',
-    );
+    expect(service.currentUrl, 'https://image.tmdb.org/t/p/w1920/backdrop.jpg');
 
     service.setBackground(_seerrCard('https://example.com/backdrop.jpg'));
     expect(service.currentUrl, 'https://example.com/backdrop.jpg');

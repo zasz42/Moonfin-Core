@@ -1,10 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moonfin/ui/screens/home/home_backdrop.dart';
+import 'package:moonfin/ui/widgets/bounded_network_image.dart';
 import 'package:moonfin/ui/widgets/baked_gradient.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 void main() {
+  testWidgets('full-screen Home backdrop decodes up to 1920px on 4K TVs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(size: Size(1920, 1080), devicePixelRatio: 2),
+        child: const Directionality(
+          textDirection: TextDirection.ltr,
+          child: HomeBackdrop(
+            url: 'https://example.com/backdrop.jpg',
+            blurAmount: 0,
+          ),
+        ),
+      ),
+    );
+
+    final image = tester.widget<BoundedNetworkImage>(
+      find.byType(BoundedNetworkImage),
+    );
+    expect(image.maxWidth, 1920);
+  });
+
   testWidgets('Top fades the top half and covers the bottom half across the '
       'whole width', (tester) async {
     await tester.pumpWidget(

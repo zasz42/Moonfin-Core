@@ -111,7 +111,7 @@ class BackgroundService {
         if (backdropPath.startsWith('http')) {
           urls.add(backdropPath);
         } else if (backdropPath.startsWith('/')) {
-          urls.add('https://image.tmdb.org/t/p/w1280$backdropPath');
+          urls.add('https://image.tmdb.org/t/p/w1920$backdropPath');
         }
       }
     }

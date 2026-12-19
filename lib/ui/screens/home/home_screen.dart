@@ -815,6 +815,8 @@ class HomeRowListState extends State<HomeRowList>
   static const double _kHomeRowLabelInset = 16.0;
   static const double _kHomeRowTrailingInset = 20.0;
   static const double _focusedRowExtraSpacing = 20.0;
+  // Keep the banner visible while focus is on the first two home rows.
+  static const int _bannerScrollStartRowIndex = 2;
   static const Duration _focusedRowSpacingDuration = Duration(
     milliseconds: 200,
   );
@@ -3036,6 +3038,14 @@ class HomeRowListState extends State<HomeRowList>
     return mode == UserPreferences.mediaBarModeBanner;
   }
 
+  // Banner mode keeps its media bar pinned while the first two rows receive
+  // focus. The page begins its normal focus-band scrolling at row three.
+  bool _bannerKeepsPositionAt(int rowIndex) {
+    if (!_isBannerMode()) return false;
+    if (rowIndex < 0 || rowIndex >= _rowTopOffsets.length) return false;
+    return rowIndex < _bannerScrollStartRowIndex;
+  }
+
   bool _isAyaMode() {
     if (widget.mediaBarViewModel == null) return false;
     final mode = drawnMediaBarMode(widget.prefs, effective: true);
@@ -3758,6 +3768,8 @@ class HomeRowListState extends State<HomeRowList>
     if (!_mayRestoreHomeFocus()) return;
     if (_verticalNavInFlight) return;
     if (_mediaBarFocusNode.hasFocus) return;
+    final activeRow = _activeFocusedRowIndex;
+    if (activeRow != null && _bannerKeepsPositionAt(activeRow)) return;
     // A recent wheel tick means the user has taken over. Deliberately not
     // _isActivelyScrolling, which the pop time scroll sets itself and which
     // would suppress the very correction being made here.
@@ -4061,11 +4073,15 @@ class HomeRowListState extends State<HomeRowList>
           _scrollController.hasClients &&
           rowIndex >= 0 &&
           rowIndex < _rowTopOffsets.length) {
-        final offsetAdjustment = _desktopRowFocusTargetTop(rowIndex);
-        final targetOffset = (_rowTopOffsets[rowIndex] - offsetAdjustment)
-            .clamp(0.0, _scrollController.position.maxScrollExtent);
-        if ((_scrollController.offset - targetOffset).abs() > 10) {
-          _scrollController.jumpTo(targetOffset);
+        if (_bannerKeepsPositionAt(rowIndex)) {
+          _scrollController.jumpTo(0);
+        } else {
+          final offsetAdjustment = _desktopRowFocusTargetTop(rowIndex);
+          final targetOffset = (_rowTopOffsets[rowIndex] - offsetAdjustment)
+              .clamp(0.0, _scrollController.position.maxScrollExtent);
+          if ((_scrollController.offset - targetOffset).abs() > 10) {
+            _scrollController.jumpTo(targetOffset);
+          }
         }
       }
       final didRequestFocus = _requestRowFocusFromMemory(rowIndex);
@@ -4126,13 +4142,23 @@ class HomeRowListState extends State<HomeRowList>
       targetState.requestFocusAt(0);
 
       final navComplete = Completer<void>();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted || generation != _verticalNavGeneration) {
           if (!navComplete.isCompleted) navComplete.complete();
           return;
         }
         final rowCtx = _rowContextOf(target);
         if (rowCtx == null) {
+          if (!navComplete.isCompleted) navComplete.complete();
+          return;
+        }
+
+        // Keep the banner fully visible while the first two rows take focus.
+        // Row three is the first row allowed to move the page down.
+        if (_bannerKeepsPositionAt(target)) {
+          if (_scrollController.hasClients && _scrollController.offset > 0) {
+            await _animateRowScroll(0);
+          }
           if (!navComplete.isCompleted) navComplete.complete();
           return;
         }
@@ -4520,6 +4546,17 @@ class HomeRowListState extends State<HomeRowList>
     if (!fullScreenRows) return;
 
     if (_mediaBarFocusNode.hasFocus) return;
+    final activeRow = _activeFocusedRowIndex;
+    if (activeRow != null && _bannerKeepsPositionAt(activeRow)) {
+      if (_scrollController.offset > 0) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
+      }
+      return;
+    }
 
     final homeContentHadFocus = _homeContentHasRealFocus();
 
@@ -5016,7 +5053,7 @@ class HomeRowListState extends State<HomeRowList>
       _fetchBackdropIfNeeded(item);
       final path =
           _dynamicBackdrops[item.id] ?? item.rawData['BackdropPath'] as String?;
-      return _hasSeerrBackdrop(path) ? seerrTmdbImageUrl(path, 1280) : null;
+      return _hasSeerrBackdrop(path) ? seerrTmdbImageUrl(path, 1920) : null;
     }
     return carouselBackdropUrl(
       item,
@@ -7827,11 +7864,11 @@ class HomeRowListState extends State<HomeRowList>
       }
       final dynamicBackdrop = _dynamicBackdrops[item.id];
       if (dynamicBackdrop != null) {
-        return seerrTmdbImageUrl(dynamicBackdrop, 1280);
+        return seerrTmdbImageUrl(dynamicBackdrop, 1920);
       }
       final backdrop = item.rawData['BackdropPath'] as String?;
       if (_hasSeerrBackdrop(backdrop)) {
-        return seerrTmdbImageUrl(backdrop, 1280);
+        return seerrTmdbImageUrl(backdrop, 1920);
       }
       return seerrTmdbImageUrl(item.rawData['PosterPath'] as String?, 300);
     }
