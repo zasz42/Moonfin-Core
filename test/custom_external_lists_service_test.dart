@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,17 +19,29 @@ class _HeldAnswer implements HttpClientAdapter {
   final Completer<void> release = Completer<void>();
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
     await release.future;
     final body = {
       'success': true,
       'items': [
-        {'name': 'Carrie', 'type': 'Movie', 'providerIds': {'Tmdb': '7340'}},
+        {
+          'name': 'Carrie',
+          'type': 'Movie',
+          'providerIds': {'Tmdb': '7340'},
+        },
       ],
     };
-    return ResponseBody.fromString(jsonEncode(body), 200, headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    });
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
   }
 
   @override
@@ -45,7 +58,12 @@ class _SignedIn extends Fake implements MediaServerClient {
   @override
   ServerType get serverType => ServerType.jellyfin;
   @override
-  DeviceInfo get deviceInfo => const DeviceInfo(id: 'phone', name: 'Phone', appName: 'Moonfin', appVersion: 'test');
+  DeviceInfo get deviceInfo => const DeviceInfo(
+    id: 'phone',
+    name: 'Phone',
+    appName: 'Moonfin',
+    appVersion: 'test',
+  );
 }
 
 /// Moonbase for Plex: answers its ping and one row, and keeps each request.
@@ -53,19 +71,31 @@ class _PlexCompanion implements HttpClientAdapter {
   final requests = <RequestOptions>[];
 
   @override
-  Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? requestStream, Future<void>? cancelFuture) async {
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
     requests.add(options);
     final body = options.uri.path == '/Moonfin/Ping'
         ? {'installed': true}
         : {
             'success': true,
             'items': [
-              {'name': 'The Matrix', 'type': 'Movie', 'providerIds': {'Tmdb': '603'}},
+              {
+                'name': 'The Matrix',
+                'type': 'Movie',
+                'providerIds': {'Tmdb': '603'},
+              },
             ],
           };
-    return ResponseBody.fromString(jsonEncode(body), 200, headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    });
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
   }
 
   @override
@@ -91,10 +121,11 @@ void main() {
   // Mock path_provider channel
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (MethodCall methodCall) async {
-    return tempDir.path;
-  });
+        const MethodChannel('plugins.flutter.io/path_provider'),
+        (MethodCall methodCall) async {
+          return tempDir.path;
+        },
+      );
 
   tearDownAll(() {
     try {
@@ -111,7 +142,7 @@ void main() {
         pluginAdditionalData: jsonEncode({
           'source': 'letterboxd',
           'type': 'watchlist',
-          'params': {'user': 'testuser'}
+          'params': {'user': 'testuser'},
         }),
         pluginSource: HomeSectionPluginSource.custom,
         enabled: true,
@@ -128,8 +159,10 @@ void main() {
       expect(deserialized.pluginSource, HomeSectionPluginSource.custom);
       expect(deserialized.pluginSection, 'custom_row_12345');
       expect(deserialized.pluginDisplayText, 'My Letterboxd Watchlist');
-      
-      final data = jsonDecode(deserialized.pluginAdditionalData!) as Map<String, dynamic>;
+
+      final data = jsonDecode(
+        deserialized.pluginAdditionalData!,
+      ) as Map<String, dynamic>;
       expect(data['source'], 'letterboxd');
       expect(data['type'], 'watchlist');
       expect(data['params']['user'], 'testuser');
@@ -196,20 +229,23 @@ void main() {
       expect(items, hasLength(1));
     });
 
-    test('drops a row an older plugin sent with posters as backdrops', () async {
-      await service.saveCustomRowToCache(config, [
-        ImdbExternalListItem(
-          imdbId: 'tt1',
-          tmdbId: '',
-          title: 'Cached Film',
-          type: 'Movie',
-          posterUrl: 'https://m.media-amazon.com/poster.jpg',
-          backdropUrl: 'https://m.media-amazon.com/poster.jpg',
-        ),
-      ]);
+    test(
+      'drops a row an older plugin sent with posters as backdrops',
+      () async {
+        await service.saveCustomRowToCache(config, [
+          ImdbExternalListItem(
+            imdbId: 'tt1',
+            tmdbId: '',
+            title: 'Cached Film',
+            type: 'Movie',
+            posterUrl: 'https://m.media-amazon.com/poster.jpg',
+            backdropUrl: 'https://m.media-amazon.com/poster.jpg',
+          ),
+        ]);
 
-      expect(await service.loadCustomRowFromCache(config), isEmpty);
-    });
+        expect(await service.loadCustomRowFromCache(config), isEmpty);
+      },
+    );
 
     test('an old row still answers when there is no server to ask', () async {
       await ageCacheBy(const Duration(days: 5));
@@ -236,11 +272,17 @@ void main() {
       await service.saveCustomRowToCache(config, [itemEn], language: 'en');
       await service.saveCustomRowToCache(config, [itemFr], language: 'fr');
 
-      final cachedEn = await service.loadCustomRowFromCache(config, language: 'en');
+      final cachedEn = await service.loadCustomRowFromCache(
+        config,
+        language: 'en',
+      );
       expect(cachedEn, hasLength(1));
       expect(cachedEn.first.title, 'Spirited Away');
 
-      final cachedFr = await service.loadCustomRowFromCache(config, language: 'fr');
+      final cachedFr = await service.loadCustomRowFromCache(
+        config,
+        language: 'fr',
+      );
       expect(cachedFr, hasLength(1));
       expect(cachedFr.first.title, 'Le Voyage de Chihiro');
 
@@ -254,7 +296,9 @@ void main() {
     });
 
     test('never reads the shared row from before the cache was scoped, even offline', () async {
-      final legacyFile = File('${tempDir.path}/custom_chart_custom_row_cache_age.json');
+      final legacyFile = File(
+        '${tempDir.path}/custom_chart_custom_row_cache_age.json',
+      );
       final legacyItem = ImdbExternalListItem(
         imdbId: 'tt_legacy',
         tmdbId: '999',
@@ -265,28 +309,45 @@ void main() {
       await legacyFile.writeAsString(jsonEncode([legacyItem.toJson()]));
 
       // It may have been written for another account, so an empty row beats it.
-      expect(await service.loadCustomRowFromCache(config, language: 'de'), isEmpty);
+      expect(
+        await service.loadCustomRowFromCache(config, language: 'de'),
+        isEmpty,
+      );
     });
   });
 
   group('CustomExternalLists cache scope', () {
-    HomeSectionConfig config([String section = 'custom_row_cache_scope']) => HomeSectionConfig.pluginDynamic(
+    HomeSectionConfig config([String section = 'custom_row_cache_scope']) =>
+        HomeSectionConfig.pluginDynamic(
           serverId: 'custom',
           pluginSection: section,
           pluginDisplayText: 'Trending',
-          pluginAdditionalData: jsonEncode({'source': 'tmdb_chart', 'type': 'trending/all/week'}),
+          pluginAdditionalData: jsonEncode({
+            'source': 'tmdb_chart',
+            'type': 'trending/all/week',
+          }),
           pluginSource: HomeSectionPluginSource.custom,
           enabled: true,
           order: 1,
         );
 
     List<ImdbExternalListItem> row(String title) => [
-          ImdbExternalListItem(imdbId: 'tt1', tmdbId: '1', title: title, type: 'Movie', backdropUrl: 'http://server/b.jpg'),
-        ];
+      ImdbExternalListItem(
+        imdbId: 'tt1',
+        tmdbId: '1',
+        title: title,
+        type: 'Movie',
+        backdropUrl: 'http://server/b.jpg',
+      ),
+    ];
 
     Future<File> legacyRow() async {
-      final file = File('${tempDir.path}/custom_chart_custom_row_cache_scope.json');
-      await file.writeAsString(jsonEncode(row('Carrie').map((item) => item.toJson()).toList()));
+      final file = File(
+        '${tempDir.path}/custom_chart_custom_row_cache_scope.json',
+      );
+      await file.writeAsString(
+        jsonEncode(row('Carrie').map((item) => item.toJson()).toList()),
+      );
       return file;
     }
 
@@ -302,13 +363,22 @@ void main() {
       await adult.saveCustomRowToCache(config(), row('Carrie'));
 
       expect(await child.loadCustomRowFromCache(config()), isEmpty);
-      expect((await adult.loadCustomRowFromCache(config())).single.title, 'Carrie');
-      expect((await adult.cacheFile(config(), 'en')).path, endsWith('custom_chart_custom_row_cache_scope_adult_en.json'));
+      expect(
+        (await adult.loadCustomRowFromCache(config())).single.title,
+        'Carrie',
+      );
+      expect(
+        (await adult.cacheFile(config(), 'en')).path,
+        endsWith('custom_chart_custom_row_cache_scope_adult_en.json'),
+      );
     });
 
     test('with nobody signed in the name leaves the user out', () async {
       final nobody = CustomExternalListsService(cacheScope: () => null);
-      expect((await nobody.cacheFile(config(), 'en')).path, endsWith('custom_chart_custom_row_cache_scope_en.json'));
+      expect(
+        (await nobody.cacheFile(config(), 'en')).path,
+        endsWith('custom_chart_custom_row_cache_scope_en.json'),
+      );
     });
 
     test('a row from before the cache was scoped goes when a scoped one is written', () async {
@@ -318,7 +388,10 @@ void main() {
       await adult.saveCustomRowToCache(config(), row('Elf'));
 
       expect(legacy.existsSync(), isFalse);
-      expect((await adult.loadCustomRowFromCache(config())).single.title, 'Elf');
+      expect(
+        (await adult.loadCustomRowFromCache(config())).single.title,
+        'Elf',
+      );
     });
 
     test('a row from before the cache was scoped goes when a scoped fetch starts, before any answer', () async {
@@ -333,7 +406,10 @@ void main() {
 
     test('an answer is saved under the account that fetched it', () async {
       final answer = _HeldAnswer();
-      final service = CustomExternalListsService(cacheScope: () => 'adult', dio: Dio()..httpClientAdapter = answer);
+      final service = CustomExternalListsService(
+        cacheScope: () => 'adult',
+        dio: Dio()..httpClientAdapter = answer,
+      );
       GetIt.instance.registerSingleton<MediaServerClient>(_SignedIn());
       addTearDown(() => GetIt.instance.unregister<MediaServerClient>());
 
@@ -341,37 +417,58 @@ void main() {
       answer.release.complete();
 
       expect((await fetch).single.title, 'Carrie');
-      expect((await service.loadCustomRowFromCache(config('custom_row_fetched'))).single.title, 'Carrie');
+      expect(
+        (await service.loadCustomRowFromCache(config('custom_row_fetched')))
+            .single
+            .title,
+        'Carrie',
+      );
     });
 
-    test('an answer that arrives after another account signed in is dropped', () async {
-      var scope = 'adult';
-      final answer = _HeldAnswer();
-      final service = CustomExternalListsService(cacheScope: () => scope, dio: Dio()..httpClientAdapter = answer);
-      GetIt.instance.registerSingleton<MediaServerClient>(_SignedIn());
-      addTearDown(() => GetIt.instance.unregister<MediaServerClient>());
+    test(
+      'an answer that arrives after another account signed in is dropped',
+      () async {
+        var scope = 'adult';
+        final answer = _HeldAnswer();
+        final service = CustomExternalListsService(
+          cacheScope: () => scope,
+          dio: Dio()..httpClientAdapter = answer,
+        );
+        GetIt.instance.registerSingleton<MediaServerClient>(_SignedIn());
+        addTearDown(() => GetIt.instance.unregister<MediaServerClient>());
 
-      final fetch = service.fetchCustomRow(config('custom_row_switched'));
-      await Future<void>.delayed(Duration.zero);
-      scope = 'child';
-      answer.release.complete();
+        final fetch = service.fetchCustomRow(config('custom_row_switched'));
+        await Future<void>.delayed(Duration.zero);
+        scope = 'child';
+        answer.release.complete();
 
-      expect(await fetch, isEmpty);
-      expect(await service.loadCustomRowFromCache(config('custom_row_switched')), isEmpty);
-      expect(await CustomExternalListsService(cacheScope: () => 'adult').loadCustomRowFromCache(config('custom_row_switched')), isEmpty);
-    });
+        expect(await fetch, isEmpty);
+        expect(
+          await service.loadCustomRowFromCache(config('custom_row_switched')),
+          isEmpty,
+        );
+        expect(
+          await CustomExternalListsService(cacheScope: () => 'adult')
+              .loadCustomRowFromCache(config('custom_row_switched')),
+          isEmpty,
+        );
+      },
+    );
   });
 
   group('CustomExternalLists on Plex and Silo', () {
     HomeSectionConfig config(String section) => HomeSectionConfig.pluginDynamic(
-          serverId: 'custom',
-          pluginSection: section,
-          pluginDisplayText: 'Trending',
-          pluginAdditionalData: jsonEncode({'source': 'tmdb_chart', 'type': 'trending/all/week'}),
-          pluginSource: HomeSectionPluginSource.custom,
-          enabled: true,
-          order: 1,
-        );
+      serverId: 'custom',
+      pluginSection: section,
+      pluginDisplayText: 'Trending',
+      pluginAdditionalData: jsonEncode({
+        'source': 'tmdb_chart',
+        'type': 'trending/all/week',
+      }),
+      pluginSource: HomeSectionPluginSource.custom,
+      enabled: true,
+      order: 1,
+    );
 
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
@@ -381,22 +478,72 @@ void main() {
 
     test('Plex asks Moonbase for Plex with the Plex token', () async {
       final companion = _PlexCompanion();
-      final service = CustomExternalListsService(cacheScope: () => 'viewer', dio: Dio()..httpClientAdapter = companion);
-      GetIt.instance.registerSingleton<MediaServerClient>(_OnServer(ServerType.plex));
+      final service = CustomExternalListsService(
+        cacheScope: () => 'viewer',
+        dio: Dio()..httpClientAdapter = companion,
+      );
+      GetIt.instance.registerSingleton<MediaServerClient>(
+        _OnServer(ServerType.plex),
+      );
       addTearDown(() => GetIt.instance.unregister<MediaServerClient>());
 
       final items = await service.fetchCustomRow(config('custom_row_plex'));
 
       final asked = companion.requests.last;
-      expect(asked.uri.toString(), startsWith('http://plexhost:32500/Moonfin/CustomRows/Items?'));
+      expect(
+        asked.uri.toString(),
+        startsWith('http://plexhost:32500/Moonfin/CustomRows/Items?'),
+      );
       expect(asked.headers['X-Plex-Token'], 'plex-token');
       expect(items.single.tmdbId, '603');
     });
 
+    test('MDBList requests the saved list rank order explicitly', () async {
+      final companion = _PlexCompanion();
+      final service = CustomExternalListsService(
+        cacheScope: () => 'viewer',
+        dio: Dio()..httpClientAdapter = companion,
+      );
+      GetIt.instance.registerSingleton<MediaServerClient>(
+        _OnServer(ServerType.plex),
+      );
+      addTearDown(() => GetIt.instance.unregister<MediaServerClient>());
+
+      final config = HomeSectionConfig.pluginDynamic(
+        serverId: 'custom',
+        pluginSection: 'mdblist_ranked',
+        pluginDisplayText: 'MDBList ranked',
+        pluginAdditionalData: jsonEncode({
+          'source': 'mdblist',
+          'type': 'user_list',
+          'params': {'username': 'snoak', 'listname': 'trending-movies'},
+          'sort_by': 'none',
+        }),
+        pluginSource: HomeSectionPluginSource.custom,
+      );
+
+      await service.fetchCustomRow(config, forceRefresh: true);
+
+      final asked = companion.requests.last;
+      final params = jsonDecode(asked.queryParameters['params'] as String);
+      expect(params, {
+        'username': 'snoak',
+        'listname': 'trending-movies',
+        'sort': 'rank',
+        'order': 'asc',
+      });
+      expect(asked.queryParameters['refresh'], 'true');
+    });
+
     test('Silo is never asked', () async {
       final companion = _PlexCompanion();
-      final service = CustomExternalListsService(cacheScope: () => 'viewer', dio: Dio()..httpClientAdapter = companion);
-      GetIt.instance.registerSingleton<MediaServerClient>(_OnServer(ServerType.silo));
+      final service = CustomExternalListsService(
+        cacheScope: () => 'viewer',
+        dio: Dio()..httpClientAdapter = companion,
+      );
+      GetIt.instance.registerSingleton<MediaServerClient>(
+        _OnServer(ServerType.silo),
+      );
       addTearDown(() => GetIt.instance.unregister<MediaServerClient>());
 
       expect(await service.fetchCustomRow(config('custom_row_silo')), isEmpty);
@@ -554,18 +701,43 @@ void main() {
 
   group('MDBList list URLs', () {
     test('an official list opened as movies or shows keeps just that type', () {
-      expect(parseMdblistListUrl('https://mdblist.com/lists/official/movies/most-watched-week'),
-          {'username': 'official', 'listname': 'most-watched-week', 'mediatype': 'movie'});
-      expect(parseMdblistListUrl('https://mdblist.com/lists/official/shows/most-watched-week/?sort=rank#top'),
-          {'username': 'official', 'listname': 'most-watched-week', 'mediatype': 'show'});
+      expect(
+        parseMdblistListUrl(
+          'https://mdblist.com/lists/official/movies/most-watched-week',
+        ),
+        {
+          'username': 'official',
+          'listname': 'most-watched-week',
+          'mediatype': 'movie',
+        },
+      );
+      expect(
+        parseMdblistListUrl(
+          'https://mdblist.com/lists/official/shows/most-watched-week/?sort=rank#top',
+        ),
+        {
+          'username': 'official',
+          'listname': 'most-watched-week',
+          'mediatype': 'show',
+        },
+      );
     });
 
     test('other lists read the two segments after /lists/', () {
-      expect(parseMdblistListUrl('https://mdblist.com/lists/official/most-watched-week'),
-          {'username': 'official', 'listname': 'most-watched-week'});
-      expect(parseMdblistListUrl('https://mdblist.com/lists/someone/movies/'),
-          {'username': 'someone', 'listname': 'movies'});
-      expect(parseMdblistListUrl('someone/best'), {'username': 'someone', 'listname': 'best'});
+      expect(
+        parseMdblistListUrl(
+          'https://mdblist.com/lists/official/most-watched-week',
+        ),
+        {'username': 'official', 'listname': 'most-watched-week'},
+      );
+      expect(parseMdblistListUrl('https://mdblist.com/lists/someone/movies/'), {
+        'username': 'someone',
+        'listname': 'movies',
+      });
+      expect(parseMdblistListUrl('someone/best'), {
+        'username': 'someone',
+        'listname': 'best',
+      });
     });
 
     test('the page URL reads back to the same row', () {
@@ -602,7 +774,10 @@ void main() {
         ),
         const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
       );
-      expect(currentAppLocale(const Locale('pt', 'BR')), const Locale('pt', 'BR'));
+      expect(
+        currentAppLocale(const Locale('pt', 'BR')),
+        const Locale('pt', 'BR'),
+      );
       expect(currentAppLocale(const Locale('es', 'CO')), const Locale('es'));
     });
   });

@@ -72,12 +72,6 @@ String? seerrTmdbImageUrl(String? path, int width) =>
     ? null
     : seerrImageUrl('https://image.tmdb.org/t/p/w$width', path);
 
-/// A full-resolution TMDB backdrop. TMDB supports `original`, not `w1920`.
-String? seerrTmdbOriginalImageUrl(String? path) =>
-    path == null || path.isEmpty
-    ? null
-    : seerrImageUrl('https://image.tmdb.org/t/p/original', path);
-
 /// [seerrThumbUrl] for a Seerr item. A numeric item id counts as its TMDB id.
 String? seerrItemThumbUrl(AggregatedItem item) => seerrThumbUrl(
   type: item.seerrMediaType,

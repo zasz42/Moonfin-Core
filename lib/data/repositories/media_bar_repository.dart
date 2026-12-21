@@ -29,7 +29,6 @@ import '../utils/latest_media_row_normalizer.dart';
 import 'tmdb_repository.dart';
 
 class MediaBarRepository {
-
   final MediaServerClient _client;
   final UserPreferences _prefs;
   final _random = math.Random();
@@ -49,9 +48,8 @@ class MediaBarRepository {
 
   /// The server only says how much of a series was watched when asked for
   /// its episode count, which costs a count per series, so only when needed.
-  String get _fields => _followedFirst
-      ? '$_baseFields,RecursiveItemCount'
-      : _baseFields;
+  String get _fields =>
+      _followedFirst ? '$_baseFields,RecursiveItemCount' : _baseFields;
 
   bool get _followedFirst => _prefs.get(UserPreferences.mediaBarFollowedFirst);
 
@@ -79,9 +77,8 @@ class MediaBarRepository {
     // plain item queries, so a plugin is not needed to honour the choice.
     final libraryIds = _splitCsv(UserPreferences.mediaBarLibraryIds);
     final collectionIds = _splitCsv(UserPreferences.mediaBarCollectionIds);
-    final excludedGenres = _splitCsv(
-      UserPreferences.mediaBarExcludedGenres,
-    ).toSet();
+    final excludedGenres = _splitCsv(UserPreferences.mediaBarExcludedGenres)
+        .toSet();
 
     final fetchLimit = maxItems + 2;
 
@@ -98,12 +95,18 @@ class MediaBarRepository {
     };
 
     final externalListIds = _splitCsv(UserPreferences.mediaBarExternalLists);
-    final externalPool = await _fetchExternalPool(externalListIds, includeTypes);
+    final externalPool = await _fetchExternalPool(
+      externalListIds,
+      includeTypes,
+    );
     // MF-01: External source exclusively uses configured external lists.
     if (_prefs.get(UserPreferences.mediaBarSourceType) ==
         UserPreferences.mediaBarSourceExternal) {
       final slides = await _mixInExternal(
-        const [], externalPool, maxItems, excludedGenres,
+        const [],
+        externalPool,
+        maxItems,
+        excludedGenres,
       );
       return slides.isEmpty
           ? const MediaBarError('No external list items available')
@@ -199,40 +202,38 @@ class MediaBarRepository {
       final enough = maxItems * 2;
       final parents = allParentIds.toList();
       if (!dated) parents.shuffle(_random);
-      final batches = await mapBounded(
-        parents,
-        _sourceConcurrency,
-        (parentId) async {
-          if (!dated && usableCount >= enough) return null;
-          final kept = <Map<String, dynamic>>[];
-          try {
-            final batch = await _fetchItems(
-              allParentItemTypes[parentId] ?? includeTypes,
-              fetchLimit,
-              parentId: parentId,
-            );
-            for (final item in batch) {
-              final id = item['Id']?.toString();
-              if (id != null && !seenIds.add(id)) continue;
-              // A server can send movies outside the window (Silo ignores the
-              // date floor), so they're dropped before they count, or they'd
-              // stop the search before a later source's new ones come in.
-              if (newMovieDays != null &&
-                  item['Type'] == 'Movie' &&
-                  mediaBarNewMovieOf(item, days: newMovieDays, now: now) ==
-                      null) {
-                continue;
-              }
-              if (!usable(item)) continue;
-              kept.add(item);
-              usableCount++;
+      final batches = await mapBounded(parents, _sourceConcurrency, (
+        parentId,
+      ) async {
+        if (!dated && usableCount >= enough) return null;
+        final kept = <Map<String, dynamic>>[];
+        try {
+          final batch = await _fetchItems(
+            allParentItemTypes[parentId] ?? includeTypes,
+            fetchLimit,
+            parentId: parentId,
+          );
+          for (final item in batch) {
+            final id = item['Id']?.toString();
+            if (id != null && !seenIds.add(id)) continue;
+            // A server can send movies outside the window (Silo ignores the
+            // date floor), so they're dropped before they count, or they'd
+            // stop the search before a later source's new ones come in.
+            if (newMovieDays != null &&
+                item['Type'] == 'Movie' &&
+                mediaBarNewMovieOf(item, days: newMovieDays, now: now) ==
+                    null) {
+              continue;
             }
-          } catch (_) {
-            // Keep fetching remaining libraries if one fails
+            if (!usable(item)) continue;
+            kept.add(item);
+            usableCount++;
           }
-          return kept;
-        },
-      );
+        } catch (_) {
+          // Keep fetching remaining libraries if one fails
+        }
+        return kept;
+      });
       // Each library comes back newest first, so a dated source takes one
       // title from each in turn.
       final allItems = dated
@@ -693,9 +694,8 @@ class MediaBarRepository {
     String? parentId,
   }) async {
     try {
-      final hideWatched = _prefs.containsPreference(
-            UserPreferences.hideWatchedInRecentRows,
-          )
+      final hideWatched =
+          _prefs.containsPreference(UserPreferences.hideWatchedInRecentRows)
           ? _prefs.get(UserPreferences.hideWatchedInRecentRows)
           : null;
       final tv = itemTypes == null || itemTypes.contains('Series');
@@ -756,7 +756,11 @@ class MediaBarRepository {
       if (statusCode == 401 || statusCode == 403) {
         return const <Map<String, dynamic>>[];
       }
-      return _fetchItemsFromFallbackSource(itemTypes, limit, parentId: parentId);
+      return _fetchItemsFromFallbackSource(
+        itemTypes,
+        limit,
+        parentId: parentId,
+      );
     }
   }
 
@@ -874,8 +878,8 @@ class MediaBarRepository {
       'DateCreated',
     ]);
     final items = [
-      for (final item in (response['Items'] as List? ?? [])
-          .cast<Map<String, dynamic>>())
+      for (final item
+          in (response['Items'] as List? ?? []).cast<Map<String, dynamic>>())
         {
           ...item,
           _effectivePremiereDateKey: ?aired[item['Id']]?.toIso8601String(),
@@ -1000,7 +1004,9 @@ class MediaBarRepository {
     final now = DateTime.now();
     return (response['Items'] as List? ?? [])
         .cast<Map<String, dynamic>>()
-        .where((episode) => isRecentlyAiredEpisode(episode, now: now, days: days))
+        .where(
+          (episode) => isRecentlyAiredEpisode(episode, now: now, days: days),
+        )
         .toList();
   }
 
@@ -1177,6 +1183,14 @@ class MediaBarRepository {
         if (lists[id] case final config?)
           () async {
             try {
+              // MDBList lists are live rankings. A 24-hour client cache can
+              // leave the media bar showing yesterday's top entries even
+              // though the list itself has already changed. Ask Moonbase for
+              // the current upstream order; fetchCustomRow falls back to the
+              // local cache if the server cannot refresh it.
+              if (_isMdblistList(config)) {
+                return await service.fetchCustomRow(config, forceRefresh: true);
+              }
               final cached = await service.loadCustomRowFromCache(
                 config,
                 maxAge: CustomExternalListsService.cacheMaxAge,
@@ -1191,29 +1205,46 @@ class MediaBarRepository {
     ]);
 
     final filter = activeParentalFilter;
+    final eligible = <List<ImdbExternalListItem>>[];
+    for (final listItems in fetched) {
+      final list = <ImdbExternalListItem>[];
+      for (final item in listItems) {
+        if (!itemTypes.contains(item.type)) continue;
+        // A missing rating on an outside title means nobody looked it up, so
+        // it stays out once the viewer blocks anything, as on Home.
+        if (filter.isBlockedOrUnrated(item.officialRating)) continue;
+        if ((item.backdropUrl ?? '').isEmpty && !sync.tmdbDetailsAvailable) {
+          continue;
+        }
+        list.add(item);
+      }
+      eligible.add(list);
+    }
+
+    // Keep each source list's native order, but give the selected lists an
+    // equal turn at every position. With two lists, a 20-item bar therefore
+    // starts with the first ten entries from each list, alternating A/B.
     final seen = <String>{};
     final pool = <ImdbExternalListItem>[];
-    for (final item in fetched.expand((items) => items)) {
-      final key = _externalId(item);
-      if (key.isEmpty || !seen.add(key)) continue;
-      if (!itemTypes.contains(item.type)) continue;
-      // A missing rating on an outside title means nobody looked it up, so
-      // it stays out once the viewer blocks anything, as on Home.
-      if (filter.isBlockedOrUnrated(item.officialRating)) continue;
-      if ((item.backdropUrl ?? '').isEmpty && !sync.tmdbDetailsAvailable) {
-        continue;
+    for (var index = 0; eligible.any((list) => index < list.length); index++) {
+      for (final list in eligible) {
+        if (index >= list.length) continue;
+        final item = list[index];
+        final key = _externalId(item);
+        if (key.isEmpty || !seen.add(key)) continue;
+        pool.add(item);
       }
-      pool.add(item);
     }
-    return pool..shuffle(_random);
+    return pool;
   }
 
   /// [library] with titles from [external] mixed in, [maxItems] in all, the
   /// [followed] library series first. A dated source keeps its newest first
   /// order with a list title in every other slot, so the lists take at most
   /// half the bar unless the library runs short. Any other source is shuffled
-  /// together. Only the outside titles that make the cut are looked up on
-  /// TMDB.
+  /// together for a random mixed source. An external-only source keeps its
+  /// round-robin list order. Only the outside titles that make the cut are
+  /// looked up on TMDB.
   Future<List<MediaBarSlideItem>> _mixInExternal(
     List<MediaBarSlideItem> library,
     List<ImdbExternalListItem> external,
@@ -1224,7 +1255,7 @@ class MediaBarRepository {
     if (external.isEmpty) return library;
     final picks = external.take(maxItems).toList();
     final chosen = mediaBarOrder(
-      _isDatedSource
+      (_isDatedSource || library.isEmpty)
           ? <Object>[
               for (final (i, slide) in library.indexed) ...[
                 slide,
@@ -1258,6 +1289,15 @@ class MediaBarRepository {
         else
           ?slides[_externalId(pick as ImdbExternalListItem)],
     ];
+  }
+
+  static bool _isMdblistList(HomeSectionConfig config) {
+    try {
+      final row = jsonDecode(config.pluginAdditionalData ?? '{}');
+      return row is Map && row['source'] == 'mdblist';
+    } catch (_) {
+      return false;
+    }
   }
 
   static String _externalId(ImdbExternalListItem item) =>
@@ -1301,8 +1341,7 @@ class MediaBarRepository {
       runtime: runTimeTicks != null
           ? Duration(microseconds: runTimeTicks ~/ 10)
           : null,
-      communityRating:
-          (details?['rating'] as num?)?.toDouble() ?? item.rating,
+      communityRating: (details?['rating'] as num?)?.toDouble() ?? item.rating,
       tmdbId: tmdbId,
       imdbId: imdbId,
       itemType: item.type == 'Series' ? 'Series' : 'Movie',
@@ -1486,7 +1525,9 @@ bool isRecentlyAiredEpisode(
   if (episode['LocationType'] == 'Virtual') return false;
   final aired = DateTime.tryParse(episode['PremiereDate'] as String? ?? '');
   if (aired == null) return false;
-  return !aired.isAfter(now.add(const Duration(days: _earlyReleaseGraceDays))) &&
+  return !aired.isAfter(
+        now.add(const Duration(days: _earlyReleaseGraceDays)),
+      ) &&
       !aired.isBefore(now.subtract(Duration(days: days)));
 }
 
@@ -1577,13 +1618,14 @@ MediaBarNewReleaseInfo? mediaBarNewReleaseOf(
   }
 
   final season = aired.map(_seasonOf).reduce(math.max);
-  final inSeason = [
-    for (final episode in aired)
-      if (_seasonOf(episode) == season) episode,
-  ]..sort((a, b) {
-      final byDay = _airedOn(a).compareTo(_airedOn(b));
-      return byDay != 0 ? byDay : _episodeOf(a).compareTo(_episodeOf(b));
-    });
+  final inSeason =
+      [
+        for (final episode in aired)
+          if (_seasonOf(episode) == season) episode,
+      ]..sort((a, b) {
+        final byDay = _airedOn(a).compareTo(_airedOn(b));
+        return byDay != 0 ? byDay : _episodeOf(a).compareTo(_episodeOf(b));
+      });
   final latest = inSeason.last;
   final latestEpisode = (latest['IndexNumber'] as num?)?.toInt();
   final numbers = {
@@ -1656,14 +1698,15 @@ List<T> mediaBarOrder<T>(
   required bool Function(T) isFollowed,
   required bool followedFirst,
   required int maxItems,
-}) => (followedFirst
-        ? [
-            ...items.where(isFollowed),
-            ...items.where((item) => !isFollowed(item)),
-          ]
-        : items)
-    .take(maxItems)
-    .toList();
+}) =>
+    (followedFirst
+            ? [
+                ...items.where(isFollowed),
+                ...items.where((item) => !isFollowed(item)),
+              ]
+            : items)
+        .take(maxItems)
+        .toList();
 
 /// A series the user has started or marked as a favorite, as the calendar's
 /// My shows reads it.

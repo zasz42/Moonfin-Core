@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:server_core/server_core.dart';
+
 import '../../l10n/current_app_localizations.dart';
 import '../../preference/home_section_config.dart';
 import '../../util/platform_detection.dart';
@@ -50,38 +52,38 @@ class ImdbExternalListItem {
 
   /// What a Home card reads for the title, in the shape a library item carries it.
   Map<String, dynamic> get cardData => {
-        'Name': title,
-        'Type': type,
-        'Overview': overview ?? '',
-        'Genres': genres,
-        'RunTimeTicks': runTimeTicks,
-        'PosterPath': posterUrl ?? '',
-        'BackdropPath': backdropUrl ?? '',
-        'ProductionYear': year,
-        'SeerrMediaType': type == 'Series' ? 'tv' : 'movie',
-        'OfficialRating': officialRating,
-        'ProviderIds': {
-          if (imdbId.isNotEmpty) 'Imdb': imdbId,
-          if (tmdbId.isNotEmpty) 'Tmdb': tmdbId,
-        },
-      };
+    'Name': title,
+    'Type': type,
+    'Overview': overview ?? '',
+    'Genres': genres,
+    'RunTimeTicks': runTimeTicks,
+    'PosterPath': posterUrl ?? '',
+    'BackdropPath': backdropUrl ?? '',
+    'ProductionYear': year,
+    'SeerrMediaType': type == 'Series' ? 'tv' : 'movie',
+    'OfficialRating': officialRating,
+    'ProviderIds': {
+      if (imdbId.isNotEmpty) 'Imdb': imdbId,
+      if (tmdbId.isNotEmpty) 'Tmdb': tmdbId,
+    },
+  };
 
   Map<String, dynamic> toJson() => {
-        'imdbId': imdbId,
-        'tmdbId': tmdbId,
-        'title': title,
-        'posterUrl': posterUrl,
-        'backdropUrl': backdropUrl,
-        'year': year,
-        'type': type,
-        'popularity': popularity,
-        'rating': rating,
-        'userRating': userRating,
-        'officialRating': officialRating,
-        'overview': overview,
-        'genres': genres,
-        'runTimeTicks': runTimeTicks,
-      };
+    'imdbId': imdbId,
+    'tmdbId': tmdbId,
+    'title': title,
+    'posterUrl': posterUrl,
+    'backdropUrl': backdropUrl,
+    'year': year,
+    'type': type,
+    'popularity': popularity,
+    'rating': rating,
+    'userRating': userRating,
+    'officialRating': officialRating,
+    'overview': overview,
+    'genres': genres,
+    'runTimeTicks': runTimeTicks,
+  };
 
   factory ImdbExternalListItem.fromJson(Map<String, dynamic> json) =>
       ImdbExternalListItem(
@@ -97,7 +99,10 @@ class ImdbExternalListItem {
         userRating: json['userRating'] as String?,
         officialRating: json['officialRating'] as String?,
         overview: json['overview'] as String?,
-        genres: [for (final genre in json['genres'] as List? ?? const []) genre.toString()],
+        genres: [
+          for (final genre in json['genres'] as List? ?? const [])
+            genre.toString(),
+        ],
         runTimeTicks: (json['runTimeTicks'] as num?)?.toInt(),
       );
 }
@@ -118,15 +123,23 @@ Map<String, String> parseMdblistListUrl(String url) {
   if (listsIndex >= 0 &&
       parts.length >= listsIndex + 4 &&
       parts[listsIndex + 1].toLowerCase() == 'official' &&
-      RegExp(r'^(movies|shows)$', caseSensitive: false).hasMatch(parts[listsIndex + 2])) {
+      RegExp(
+        r'^(movies|shows)$',
+        caseSensitive: false,
+      ).hasMatch(parts[listsIndex + 2])) {
     return {
       'username': 'official',
       'listname': parts[listsIndex + 3],
-      'mediatype': parts[listsIndex + 2].toLowerCase() == 'movies' ? 'movie' : 'show',
+      'mediatype': parts[listsIndex + 2].toLowerCase() == 'movies'
+          ? 'movie'
+          : 'show',
     };
   }
   if (listsIndex >= 0 && parts.length >= listsIndex + 3) {
-    return {'username': parts[listsIndex + 1], 'listname': parts[listsIndex + 2]};
+    return {
+      'username': parts[listsIndex + 1],
+      'listname': parts[listsIndex + 2],
+    };
   }
   if (parts.length >= 2) {
     return {'username': parts[parts.length - 2], 'listname': parts.last};
@@ -157,22 +170,32 @@ class CustomExternalListsService {
   final String? Function() _cacheScope;
 
   CustomExternalListsService({String? Function()? cacheScope, Dio? dio})
-      : _cacheScope = cacheScope ?? _signedInScope,
-        _dio = dio ??
-            Dio(BaseOptions(
+    : _cacheScope = cacheScope ?? _signedInScope,
+      _dio =
+          dio ??
+          Dio(
+            BaseOptions(
               connectTimeout: const Duration(seconds: 15),
               receiveTimeout: const Duration(seconds: 45),
-            ));
+            ),
+          );
 
   static String? _signedInScope() {
     if (!GetIt.instance.isRegistered<MediaServerClient>()) return null;
     final client = GetIt.instance<MediaServerClient>();
     final userId = client.userId;
     if (userId == null || userId.isEmpty) return null;
-    return sha1.convert(utf8.encode('${client.baseUrl}|$userId')).toString().substring(0, 16);
+    return sha1
+        .convert(utf8.encode('${client.baseUrl}|$userId'))
+        .toString()
+        .substring(0, 16);
   }
 
-  String constructSourceUrl(String source, String type, Map<String, dynamic> params) {
+  String constructSourceUrl(
+    String source,
+    String type,
+    Map<String, dynamic> params,
+  ) {
     switch (source) {
       case 'imdb':
         if (type == 'user_list') {
@@ -233,7 +256,14 @@ class CustomExternalListsService {
       return loadCustomRowFromCache(config, language: language);
     }
 
-    final paramsJson = jsonEncode(params);
+    // MDBList's default rank is the list's saved display order, but make the
+    // intent explicit. Moonbase adapters may otherwise apply their own
+    // default sort while resolving a public list. `asc` is MDBList's natural
+    // order (rank 1 first), not numeric ascending in the usual sense.
+    final sourceParams = source == 'mdblist'
+        ? <String, dynamic>{...params, 'sort': 'rank', 'order': 'asc'}
+        : params;
+    final paramsJson = jsonEncode(sourceParams);
     final lang = language ?? currentAppLocale().toLanguageTag();
 
     // The account that starts the fetch owns the answer: the scope is taken
@@ -268,12 +298,16 @@ class CustomExternalListsService {
       );
 
       if (_cacheScope() != scope) {
-        debugPrint('[CustomService] Another account signed in during the fetch, answer dropped');
+        debugPrint(
+          '[CustomService] Another account signed in during the fetch, answer dropped',
+        );
         return await loadCustomRowFromCache(config, language: lang);
       }
 
       if (response.statusCode != 200) {
-        throw Exception('Custom rows controller returned status ${response.statusCode}');
+        throw Exception(
+          'Custom rows controller returned status ${response.statusCode}',
+        );
       }
 
       final data = response.data;
@@ -286,43 +320,76 @@ class CustomExternalListsService {
 
       final List<ImdbExternalListItem> items = [];
       for (final rawItem in rawItems) {
-        final providerIds = (rawItem['providerIds'] ?? rawItem['ProviderIds']) as Map<String, dynamic>? ?? {};
-        final imdbId = (providerIds['Imdb'] ?? providerIds['imdb'] ?? providerIds['IMDB'])?.toString() ?? '';
-        final tmdbId = (providerIds['Tmdb'] ?? providerIds['tmdb'] ?? providerIds['TMDB'])?.toString() ?? '';
-        final title = (rawItem['name'] ?? rawItem['Name']) as String? ?? 'Unknown';
-        final posterUrl = (rawItem['posterUrl'] ?? rawItem['PosterUrl'] ?? rawItem['poster_path']) as String?;
-        final backdropUrl = (rawItem['backdropUrl'] ?? rawItem['BackdropUrl'] ?? rawItem['backdrop_path']) as String?;
-        final year = (rawItem['productionYear'] ?? rawItem['ProductionYear'] ?? rawItem['year'] ?? rawItem['Year']) as int?;
-        final itemType = (rawItem['type'] ?? rawItem['Type']) as String? ?? 'Movie';
-        final userRating = (rawItem['userRating'] ?? rawItem['UserRating']) as String?;
-        final officialRating = (rawItem['officialRating'] ?? rawItem['OfficialRating']) as String?;
-        final overview = (rawItem['overview'] ?? rawItem['Overview']) as String?;
+        final providerIds =
+            (rawItem['providerIds'] ?? rawItem['ProviderIds'])
+                as Map<String, dynamic>? ??
+            {};
+        final imdbId =
+            (providerIds['Imdb'] ?? providerIds['imdb'] ?? providerIds['IMDB'])
+                ?.toString() ??
+            '';
+        final tmdbId =
+            (providerIds['Tmdb'] ?? providerIds['tmdb'] ?? providerIds['TMDB'])
+                ?.toString() ??
+            '';
+        final title =
+            (rawItem['name'] ?? rawItem['Name']) as String? ?? 'Unknown';
+        final posterUrl =
+            (rawItem['posterUrl'] ??
+                    rawItem['PosterUrl'] ??
+                    rawItem['poster_path'])
+                as String?;
+        final backdropUrl =
+            (rawItem['backdropUrl'] ??
+                    rawItem['BackdropUrl'] ??
+                    rawItem['backdrop_path'])
+                as String?;
+        final year =
+            (rawItem['productionYear'] ??
+                    rawItem['ProductionYear'] ??
+                    rawItem['year'] ??
+                    rawItem['Year'])
+                as int?;
+        final itemType =
+            (rawItem['type'] ?? rawItem['Type']) as String? ?? 'Movie';
+        final userRating =
+            (rawItem['userRating'] ?? rawItem['UserRating']) as String?;
+        final officialRating =
+            (rawItem['officialRating'] ?? rawItem['OfficialRating']) as String?;
+        final overview =
+            (rawItem['overview'] ?? rawItem['Overview']) as String?;
         final genres = (rawItem['genres'] ?? rawItem['Genres']) as List?;
-        final runTimeTicks = ((rawItem['runTimeTicks'] ?? rawItem['RunTimeTicks']) as num?)?.toInt();
+        final runTimeTicks =
+            ((rawItem['runTimeTicks'] ?? rawItem['RunTimeTicks']) as num?)
+                ?.toInt();
         // The popularity and rating sort options rely on these two fields.
-        final rating =
-            ((rawItem['rating'] ?? rawItem['Rating']) as num?)?.toDouble();
+        final rating = ((rawItem['rating'] ?? rawItem['Rating']) as num?)
+            ?.toDouble();
         final popularity =
             ((rawItem['popularity'] ?? rawItem['Popularity']) as num?)
                 ?.toDouble();
 
         if (imdbId.isNotEmpty || tmdbId.isNotEmpty) {
-          items.add(ImdbExternalListItem(
-            imdbId: imdbId,
-            tmdbId: tmdbId,
-            title: title,
-            posterUrl: posterUrl,
-            backdropUrl: backdropUrl,
-            year: year,
-            type: itemType,
-            userRating: userRating,
-            rating: rating,
-            popularity: popularity,
-            officialRating: officialRating,
-            overview: overview,
-            genres: [for (final genre in genres ?? const []) genre.toString()],
-            runTimeTicks: runTimeTicks,
-          ));
+          items.add(
+            ImdbExternalListItem(
+              imdbId: imdbId,
+              tmdbId: tmdbId,
+              title: title,
+              posterUrl: posterUrl,
+              backdropUrl: backdropUrl,
+              year: year,
+              type: itemType,
+              userRating: userRating,
+              rating: rating,
+              popularity: popularity,
+              officialRating: officialRating,
+              overview: overview,
+              genres: [
+                for (final genre in genres ?? const []) genre.toString(),
+              ],
+              runTimeTicks: runTimeTicks,
+            ),
+          );
         }
       }
 
@@ -333,7 +400,9 @@ class CustomExternalListsService {
       return _applySorting(items, config);
     } catch (e) {
       if (throwOnError) rethrow;
-      debugPrint('[CustomService] Fetch failed from server. Falling back to local cache: $e');
+      debugPrint(
+        '[CustomService] Fetch failed from server. Falling back to local cache: $e',
+      );
       return loadCustomRowFromCache(config, language: lang);
     }
   }
@@ -353,14 +422,20 @@ class CustomExternalListsService {
   Future<File> cacheFile(HomeSectionConfig config, [String? language]) =>
       _cacheFileFor(config, _cacheScope(), language);
 
-  Future<File> _cacheFileFor(HomeSectionConfig config, String? scope, [String? language]) async {
+  Future<File> _cacheFileFor(
+    HomeSectionConfig config,
+    String? scope, [
+    String? language,
+  ]) async {
     final dir = await _cacheDir();
     final suffix = scope == null ? '' : '_$scope';
     final lang = (language ?? currentAppLocale().toLanguageTag())
         .replaceAll(RegExp(r'[^a-zA-Z0-9]+'), '_')
         .toLowerCase();
     final langSuffix = lang.isNotEmpty ? '_$lang' : '';
-    return File('${dir.path}/custom_chart_${_sectionName(config)}$suffix$langSuffix.json');
+    return File(
+      '${dir.path}/custom_chart_${_sectionName(config)}$suffix$langSuffix.json',
+    );
   }
 
   /// The row's file from before the cache was scoped per user, which an upgrade must not keep
@@ -374,8 +449,7 @@ class CustomExternalListsService {
     HomeSectionConfig config,
     List<ImdbExternalListItem> items, {
     String? language,
-  }) =>
-      _saveCustomRowToCacheFor(config, items, _cacheScope(), language);
+  }) => _saveCustomRowToCacheFor(config, items, _cacheScope(), language);
 
   Future<void> _saveCustomRowToCacheFor(
     HomeSectionConfig config,
@@ -394,9 +468,13 @@ class CustomExternalListsService {
   }
 
   @visibleForTesting
-  Future<void> dropLegacyCache(HomeSectionConfig config) => _dropLegacyCacheFor(config, _cacheScope());
+  Future<void> dropLegacyCache(HomeSectionConfig config) =>
+      _dropLegacyCacheFor(config, _cacheScope());
 
-  Future<void> _dropLegacyCacheFor(HomeSectionConfig config, String? scope) async {
+  Future<void> _dropLegacyCacheFor(
+    HomeSectionConfig config,
+    String? scope,
+  ) async {
     try {
       final file = await _cacheFileFor(config, scope);
       final legacy = await _legacyCacheFile(config);
@@ -404,7 +482,9 @@ class CustomExternalListsService {
         await legacy.delete();
       }
     } catch (e) {
-      debugPrint('[CustomService] Failed to drop the unscoped custom row cache: $e');
+      debugPrint(
+        '[CustomService] Failed to drop the unscoped custom row cache: $e',
+      );
     }
   }
 
@@ -429,20 +509,32 @@ class CustomExternalListsService {
         final content = await file.readAsString();
         final decoded = jsonDecode(content) as List;
         final items = decoded
-            .map((item) => ImdbExternalListItem.fromJson(item as Map<String, dynamic>))
+            .map(
+              (item) =>
+                  ImdbExternalListItem.fromJson(item as Map<String, dynamic>),
+            )
             .toList();
-        final hasOldCache = decoded.any((item) =>
-            item is Map &&
-            (!item.containsKey('backdropUrl') ||
-                !item.containsKey('officialRating') ||
-                !item.containsKey('overview')));
-        final hasBuggyCache = items.any((item) => item.imdbId.isEmpty && item.tmdbId.isEmpty);
+        final hasOldCache = decoded.any(
+          (item) =>
+              item is Map &&
+              (!item.containsKey('backdropUrl') ||
+                  !item.containsKey('officialRating') ||
+                  !item.containsKey('overview')),
+        );
+        final hasBuggyCache = items.any(
+          (item) => item.imdbId.isEmpty && item.tmdbId.isEmpty,
+        );
         // Older plugins sent IMDb chart titles with the poster standing in for the backdrop
         // and no TMDB id, so that copy is dropped to pick up both once the server has them.
-        final hasPosterBackdrops = items.any((item) =>
-            (item.backdropUrl ?? '').isNotEmpty && item.backdropUrl == item.posterUrl);
+        final hasPosterBackdrops = items.any(
+          (item) =>
+              (item.backdropUrl ?? '').isNotEmpty &&
+              item.backdropUrl == item.posterUrl,
+        );
         if (hasOldCache || hasBuggyCache || hasPosterBackdrops) {
-          debugPrint('[CustomService] Invalid or buggy custom row cache detected, invalidating...');
+          debugPrint(
+            '[CustomService] Invalid or buggy custom row cache detected, invalidating...',
+          );
           try {
             await file.delete();
           } catch (_) {}
@@ -456,12 +548,17 @@ class CustomExternalListsService {
     return [];
   }
 
-  List<ImdbExternalListItem> _applySorting(List<ImdbExternalListItem> items, HomeSectionConfig config) {
+  List<ImdbExternalListItem> _applySorting(
+    List<ImdbExternalListItem> items,
+    HomeSectionConfig config,
+  ) {
     if (items.isEmpty) return items;
 
     Map<String, dynamic> rowConfig = {};
     try {
-      rowConfig = jsonDecode(config.pluginAdditionalData ?? '{}') as Map<String, dynamic>;
+      rowConfig = jsonDecode(
+        config.pluginAdditionalData ?? '{}',
+      ) as Map<String, dynamic>;
     } catch (_) {}
 
     final sortBy = rowConfig['sort_by'] as String? ?? 'none';

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
@@ -60,6 +62,7 @@ void main() {
   Future<List<MediaBarSlideItem>> load({
     required Map<String, List<ImdbExternalListItem>> lists,
     String contentType = 'both',
+    String itemCount = '10',
     String libraryIds = '',
     String blocked = '',
     String sourceType = UserPreferences.mediaBarSourceRandom,
@@ -68,13 +71,14 @@ void main() {
     int failingFetches = 0,
     String? source,
     bool allowEmpty = false,
+    List<HomeSectionConfig> sections = const [],
   }) async {
     SharedPreferences.setMockInitialValues({});
     final store = PreferenceStore();
     await store.init();
     final prefs = UserPreferences(store);
     await prefs.set(UserPreferences.pluginSyncEnabled, false);
-    await prefs.set(UserPreferences.mediaBarItemCount, '10');
+    await prefs.set(UserPreferences.mediaBarItemCount, itemCount);
     await prefs.set(UserPreferences.mediaBarSourceType, source ?? sourceType);
     await prefs.set(UserPreferences.mediaBarContentType, contentType);
     await prefs.set(
@@ -83,6 +87,7 @@ void main() {
     );
     await prefs.set(UserPreferences.mediaBarLibraryIds, libraryIds);
     await prefs.set(UserPreferences.blockedParentalRatings, blocked);
+    await prefs.setHomeSectionsConfig(sections);
     GetIt.instance.registerSingleton<UserPreferences>(prefs);
 
     final sync = _Sync();
@@ -96,7 +101,12 @@ void main() {
     when(
       () => service.loadCustomRowFromCache(any(), maxAge: any(named: 'maxAge')),
     ).thenAnswer((_) async => const []);
-    when(() => service.fetchCustomRow(any())).thenAnswer((invocation) async {
+    when(
+      () => service.fetchCustomRow(
+        any(),
+        forceRefresh: any(named: 'forceRefresh'),
+      ),
+    ).thenAnswer((invocation) async {
       final config = invocation.positionalArguments.first as HomeSectionConfig;
       return lists[config.pluginSection] ?? const [];
     });
@@ -203,6 +213,69 @@ void main() {
     expect(slides, hasLength(1));
     expect(slides.single.isExternal, isTrue);
   });
+
+  test(
+    'keeps each selected list order and interleaves them round-robin',
+    () async {
+      final slides = await load(
+        itemCount: '20',
+        lists: {
+          'imdb_top_250_movies': [for (var i = 1; i <= 12; i++) _title('A$i')],
+          'tmdb_popular_movies': [for (var i = 1; i <= 12; i++) _title('B$i')],
+        },
+      );
+
+      expect(slides.map((slide) => slide.itemId).toList(), [
+        for (var i = 1; i <= 10; i++) ...['A$i', 'B$i'],
+      ]);
+    },
+  );
+
+  test(
+    'refreshes MDBList rankings and preserves their upstream order',
+    () async {
+      final listIds = ['mdblist_popular_shows', 'mdblist_trending_movies'];
+      final sections = [
+        for (final id in listIds)
+          HomeSectionConfig.pluginDynamic(
+            serverId: 'custom',
+            pluginSection: id,
+            pluginDisplayText: id,
+            pluginSource: HomeSectionPluginSource.custom,
+            pluginAdditionalData: jsonEncode({
+              'source': 'mdblist',
+              'type': 'user_list',
+              'params': {
+                'username': 'snoak',
+                'listname': id == listIds.first
+                    ? 'todays-most-popular-shows-on-justwatch'
+                    : 'trending-movies',
+              },
+            }),
+          ),
+      ];
+      final slides = await load(
+        itemCount: '20',
+        lists: {
+          listIds[0]: [
+            for (var i = 1; i <= 12; i++) _title('S$i', type: 'Series'),
+          ],
+          listIds[1]: [for (var i = 1; i <= 12; i++) _title('M$i')],
+        },
+        sections: sections,
+      );
+
+      expect(slides.map((slide) => slide.itemId).toList(), [
+        for (var i = 1; i <= 10; i++) ...['S$i', 'M$i'],
+      ]);
+      final service = GetIt.instance<CustomExternalListsService>();
+      verify(() => service.fetchCustomRow(any(), forceRefresh: true)).called(2);
+      verifyNever(
+        () =>
+            service.loadCustomRowFromCache(any(), maxAge: any(named: 'maxAge')),
+      );
+    },
+  );
 
   test('fills an outside slide in from TMDB', () async {
     final slides = await load(

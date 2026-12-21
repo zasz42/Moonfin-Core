@@ -5039,7 +5039,7 @@ class HomeRowListState extends State<HomeRowList>
       _fetchBackdropIfNeeded(item);
       final path =
           _dynamicBackdrops[item.id] ?? item.rawData['BackdropPath'] as String?;
-      return _hasSeerrBackdrop(path) ? seerrTmdbOriginalImageUrl(path) : null;
+      return _hasSeerrBackdrop(path) ? seerrTmdbImageUrl(path, 1920) : null;
     }
     return carouselBackdropUrl(
       item,
@@ -7828,11 +7828,11 @@ class HomeRowListState extends State<HomeRowList>
       }
       final dynamicBackdrop = _dynamicBackdrops[item.id];
       if (dynamicBackdrop != null) {
-        return seerrTmdbOriginalImageUrl(dynamicBackdrop);
+        return seerrTmdbImageUrl(dynamicBackdrop, 1920);
       }
       final backdrop = item.rawData['BackdropPath'] as String?;
       if (_hasSeerrBackdrop(backdrop)) {
-        return seerrTmdbOriginalImageUrl(backdrop);
+        return seerrTmdbImageUrl(backdrop, 1920);
       }
       return seerrTmdbImageUrl(item.rawData['PosterPath'] as String?, 300);
     }

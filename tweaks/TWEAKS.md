@@ -37,7 +37,7 @@ The beta-only source changes are accounted for below under MF-01 through MF-05 a
 - The rail reads from the existing `CalendarRepository`; it does not own calendar models or services. Each card shows the title and a release label: `today`, a relative day count through seven days, or month/day beyond seven days. It does not show season/episode detail.
 - Compact banner uses backdrop artwork rather than a title-bearing banner image, with title/logo content overlaid separately near the lower-left. Slide rotation remains part of the existing media bar.
 - With the left sidebar/navbar position selected, the clock is placed at the upper-right of the compact banner only when the clock behavior is `always` or `inMenus`. The display uses the existing 12/24-hour preference. This is conditional; it is not always shown.
-- Media Bar Source includes `External`. Selecting it returns only configured external-list items; it does not fall back to library items when those lists are empty (the repository reports an empty-source error). Independently, when external lists are selected and both Media Bar Source Libraries and Collections selections are empty, those external lists are the exclusive source: an empty/unavailable list result remains empty and must never fall back to all server libraries. If one or more library or collection sources are explicitly selected, normal mixed-source behavior remains available.
+- Media Bar Source includes `External`. Selecting it returns only configured external-list items; it does not fall back to library items when those lists are empty (the repository reports an empty-source error). Independently, when external lists are selected and both Media Bar Source Libraries and Collections selections are empty, those external lists are the exclusive source: an empty/unavailable list result remains empty and must never fall back to all server libraries. If one or more library or collection sources are explicitly selected, normal mixed-source behavior remains available. MDBList-backed lists explicitly request `sort=rank&order=asc` from Moonbase, preserving the source's saved order (rank 1 first) before selected lists are interleaved round-robin.
 - Better Posters may supply external art for Upcoming Releases when MF-05 is enabled; server poster art remains the fallback.
 
 ### Primary files
@@ -74,19 +74,19 @@ The beta-only source changes are accounted for below under MF-01 through MF-05 a
 - Separately from the Compact Classic preference, Banner media-bar mode holds the page at the top while focus moves through the first two home rows (row indices 0 and 1). Normal focus-band scrolling begins when focus reaches the third home row (index 2). This guard is keyed to Banner mode, not to `compactClassicHomeRowEnabled` or `compactBannerEnabled`.
 - Focused-row extra vertical spacing has been removed entirely. Moving focus from the media bar to any Home row does not add or animate row padding, and the row-offset/scroll-target calculation no longer inserts focus-dependent spacing. Baseline row spacing, Compact Classic spacing and card-focus scaling remain separate behaviors.
 - Compact Banner's media-bar slot height is documented under MF-01; do not duplicate or remove that sizing as part of the Classic row setting.
-- Server-backed Home backdrop requests allow up to 3840px, and `HomeBackdrop` decodes up to the rendered physical-pixel width, capped at 3840px. Blurred backdrops retain the same decode scale rather than applying an additional 0.3 downscale.
-- TMDB/Seerr Home backdrops use TMDB's `original` image path. The earlier `w1920` path was not a supported TMDB size variant and did not reliably improve image quality. Poster artwork continues to use its smaller poster-specific size. Source-native resolution still limits the actual pixels available; this does not upscale an image beyond its source.
+- Server-backed Home backdrop requests retain the original 1920px ceiling. `HomeBackdrop` caps decode width at 1920px and uses the existing reduced 0.3 decode scale when blur is enabled.
+- TMDB/Seerr Home backdrops retain the original `w1920` image path; poster artwork continues to use its smaller poster-specific size.
 
 ### Primary files
 
 - `lib/ui/screens/home/home_screen.dart` — Classic row geometry, focus hold, removal of focus-dependent row spacing and Home backdrop URL selection.
 - `lib/ui/widgets/home_row_spacing.dart` — row-spacing calculations.
-- `lib/ui/screens/home/home_row_card_image.dart` — TMDB original-size backdrop URL helper.
-- `lib/ui/screens/home/home_backdrop.dart` — physical-pixel decode ceiling and blur decode scale.
-- `lib/data/services/background_service.dart` — 3840px server image requests and TMDB original-size fallback.
+- `lib/ui/screens/home/home_row_card_image.dart` — Seerr backdrop URL selection.
+- `lib/ui/screens/home/home_backdrop.dart` — backdrop decode ceiling and blur decode scale.
+- `lib/data/services/background_service.dart` — server image request ceiling and TMDB fallback URL.
 - `lib/ui/screens/settings/panel/home_screen_category_screen.dart` — Compact Classic setting.
 - `lib/preference/user_preferences.dart` — preference and sync key.
-- `test/ui/screens/home/home_backdrop_top_test.dart`, `test/data/background_service_seerr_backdrop_test.dart` — 3840px decode ceiling, full blur decode scale and TMDB original-path checks.
+- `test/ui/screens/home/home_backdrop_top_test.dart`, `test/data/background_service_seerr_backdrop_test.dart` — 1920px decode ceiling, reduced blur decode scale and TMDB `w1920` path checks.
 
 ### Removal procedure
 

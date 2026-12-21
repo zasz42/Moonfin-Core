@@ -6,7 +6,7 @@ import 'package:moonfin/ui/widgets/baked_gradient.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 
 void main() {
-  testWidgets('full-screen Home backdrop decodes up to 3840px on 4K TVs', (
+  testWidgets('full-screen Home backdrop decodes up to 1920px on 4K TVs', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -25,11 +25,11 @@ void main() {
     final image = tester.widget<BoundedNetworkImage>(
       find.byType(BoundedNetworkImage),
     );
-    expect(image.maxWidth, 3840);
+    expect(image.maxWidth, 1920);
     expect(image.scale, 1.0);
   });
 
-  testWidgets('blurred Home backdrops keep full decode scale', (tester) async {
+  testWidgets('blurred Home backdrops retain reduced decode scale', (tester) async {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(size: Size(1920, 1080), devicePixelRatio: 2),
@@ -46,8 +46,8 @@ void main() {
     final image = tester.widget<BoundedNetworkImage>(
       find.byType(BoundedNetworkImage),
     );
-    expect(image.scale, 1.0);
-    expect(image.maxWidth, 2304);
+    expect(image.scale, 0.3);
+    expect(image.maxWidth, 1920);
   });
 
   testWidgets('Top fades the top half and covers the bottom half across the '
