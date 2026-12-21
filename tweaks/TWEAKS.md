@@ -1,178 +1,250 @@
-# Moonfin beta.2 feature reference
+# Moonfin-Core beta.2 — Feature and Change Reference
 
-**Documentation folder:** https://github.com/zasz42/Moonfin-Core/tree/beta.2/tweaks
+**Repository:** `https://github.com/zasz42/Moonfin-Core`
+**Branch:** `beta.2`
+**Documentation folder:** `https://github.com/zasz42/Moonfin-Core/tree/beta.2/tweaks`
+**Audited source revision:** `22c15275f9178ba01d1d45ea63ecc8be6de97404`
+**Compared baseline:** `origin/main` at `84cf0189119b3fba49c01a77a3350cec12c8ee9c`
+**Last reviewed:** 2026-12-21
 
-**Source of truth:** `zasz42/Moonfin-Core`, branch `beta.2`
-**Verified revision:** `aeff07d36de895afcaee25a60125f8ba48476ffa`
-**Feature identifiers:** MF-01 through MF-05
-**Last reviewed:** 2026-11-21
+This is the single source of truth for beta.2-only behavior, touched files, feature boundaries, and safe removal instructions. The feature identifiers MF-01 through MF-05 are stable labels. The current source tree takes precedence over old patch notes and historical snapshots.
 
-This document describes the implementation that is actually present in `beta.2`. The MF identifiers are stable labels for the five independently removable feature slices. They replace the old numbered tweak/patch narrative. Do not use the retired `beta.1` notes below as a description of current code.
+## Branch audit
+
+At the audited revision, `git rev-list --left-right --count origin/main...HEAD` returned `0 27`: beta.2 was not behind `origin/main` and contained 27 commits not reachable from it (including upstream merge commits and documentation commits). The source comparison is `git diff origin/main...HEAD`; merge commits are not themselves feature changes.
+
+The beta-only source changes are accounted for below under MF-01 through MF-05 and **Additional beta.2 maintenance changes**. Generated localization files are part of the owning feature changes, not separate features.
 
 ## At a glance
 
-| ID | Feature | Main ownership | Default |
+| ID | Feature | Main ownership | Default / scope |
 |---|---|---|---|
-| **MF-01** | Compact Banner & Upcoming Releases | Compact TV banner layout and calendar rail | Off |
-| **MF-02** | Compact Classic Home Rows | TV Classic home-row geometry | Off |
-| **MF-03** | Delayed Auto-Skip | Per-segment 10-second cancellable auto-skip | Per-segment opt-in |
-| **MF-04** | tvOS Sideload Workflow Fix | GitHub Actions tvOS build validation | Workflow behavior |
-| **MF-05** | Better Posters | btttr.cc poster resolution/cache/fallback | Off |
-
-The code is implemented on the `beta.2` baseline and follows the existing application patterns. Feature-owned services/widgets are kept separate where practical; shared files contain narrow preference, rendering, or playback integration points.
+| **MF-01** | Compact Banner & Upcoming Releases | TV Banner media bar and release rail | Off; TV Banner mode |
+| **MF-02** | Compact Classic Home Rows and Home focus/backdrop refinements | Home row geometry, focus scrolling, backdrop quality | Compact Classic setting off; banner focus hold applies in Banner mode |
+| **MF-03** | Delayed Auto-Skip | Per-segment playback action on Flutter and Apple TV | Per-segment opt-in |
+| **MF-04** | tvOS Sideload Workflow Fix | GitHub Actions tvOS build preparation checks | CI workflow only |
+| **MF-05** | Better Posters | Optional btttr.cc poster resolution and fallback | Off; device-local |
 
 ---
 
 ## MF-01 — Compact Banner & Upcoming Releases
 
-**Purpose.** Provide a compact TV banner composition while retaining the existing media-bar/banner behavior, with an Upcoming Releases calendar rail alongside the banner.
+### Current implementation
 
-**Behavior (clarified target).**
-- Controlled by `compactBannerEnabled` (default false).
-- Banner artwork and Upcoming Releases rail are separate containers side by side. The banner image is a 16:9 frame; the overall composition is approximately 21:9.
-- Historical beta.1 sizing reference: 32px horizontal inset, 24px gap, compact height based on half the available width at 21:9 proportions, banner width = height x 16:9, rail receives remaining width. Recalculate poster sizing so eight fit.
-- Fixed TV slot sizing: derive the compact slot from the standard banner height as `(standardHeight * 5 / 6) - 24px` (for the standard 320px TV banner, approximately 242.7px). The image remains 16:9 and uses the 20px top / 6px bottom inset within that slot. Keep `_mediaBarExtent()` and the height passed to `BannerMediaBar` in sync so the first home row starts at the compact slot's lower edge.
-- Backdrop must be logo/title-free. Title or official logo is a separate overlay at bottom-left.
-- `compactBannerUpcomingReleases` controls the rail and is offered only when compact banner is enabled.
-- Upcoming Releases is a horizontal poster row styled like the vanilla Upcoming Releases home row, showing up to eight posters. Posters must be smaller than home-row posters at the Large setting.
-- Each poster has two text lines only: series/movie title; release countdown as `today`, `2 days` through `7 days`, then the release date for anything more than seven days out. No season/episode number or episode details.
-- Add the clock at top-right using the same style and placement as Top Bar navigation when Left Sidebar navigation is enabled.
-- Banner slide rotation remains; poster-row focus/navigation should match existing home-row conventions.
-- Add `External` to the media-bar Source list. When selected, only externally added lists are displayed in the media bar.
+- `compactBannerEnabled` defaults to `false`. Its setting tile is available in Media Bar settings for non-mobile devices when the selected style is Banner; the compact layout and matching slot-height calculation themselves are guarded by `PlatformDetection.isTV`.
+- Compact mode uses a 16:9 banner frame. The media-bar slot and the height passed to `BannerMediaBar` use the same calculation: `(standardHeight * 5 / 6) - 24px`. At a 320px standard slot this is approximately 242.7px. The artwork frame has a 20px top inset and 6px bottom gap; the frame width is its height multiplied by 16/9.
+- When enabled, the banner and optional Upcoming Releases rail occupy separate side-by-side areas. The rail is controlled by `compactBannerUpcomingReleases` (default `false`) and shows up to eight passive, non-focusable release posters.
+- The rail reads from the existing `CalendarRepository`; it does not own calendar models or services. Each card shows the title and a release label: `today`, a relative day count through seven days, or month/day beyond seven days. It does not show season/episode detail.
+- Compact banner uses backdrop artwork rather than a title-bearing banner image, with title/logo content overlaid separately near the lower-left. Slide rotation remains part of the existing media bar.
+- With the left sidebar/navbar position selected, the clock is placed at the upper-right of the compact banner only when the clock behavior is `always` or `inMenus`. The display uses the existing 12/24-hour preference. This is conditional; it is not always shown.
+- Media Bar Source includes `External`. Selecting it returns only configured external-list items; it does not fall back to library items when those lists are empty (the repository reports an empty-source error).
+- Better Posters may supply external art for Upcoming Releases when MF-05 is enabled; server poster art remains the fallback.
 
-**Settings and localization.** TV-only controls live in Media Bar settings. Preference labels are in `lib/l10n/app_en.arb` and generated `AppLocalizations` APIs/fallbacks.
+### Primary files
 
-**Primary files.**
-- `lib/ui/widgets/mediabar/banner_media_bar.dart` — compact composition and banner behavior.
-- `lib/ui/widgets/mediabar/upcoming_releases_rail.dart` — feature-owned calendar rail.
-- `lib/ui/screens/home/home_screen.dart` — narrow home-screen integration and remote/navigation context.
-- `lib/ui/screens/settings/media_bar_settings_screen.dart` — settings controls.
-- `lib/preference/user_preferences.dart` — `compactBannerEnabled`, `compactBannerUpcomingReleases` and sync keys.
-- `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` — labels and generated localization API.
-- `test/ui/widgets/mediabar/banner_media_bar_test.dart` — compact layout and eight-entry rail coverage.
+- `lib/ui/widgets/mediabar/banner_media_bar.dart` — compact frame, overlay, clock, rail placement and slide behavior.
+- `lib/ui/widgets/mediabar/upcoming_releases_rail.dart` — passive eight-card calendar rail and release labels.
+- `lib/ui/screens/home/home_screen.dart` — media-bar slot sizing and Home integration.
+- `lib/ui/screens/settings/media_bar_settings_screen.dart` — compact banner/rail settings and External source option.
+- `lib/data/repositories/media_bar_repository.dart` — External-only source selection.
+- `lib/preference/user_preferences.dart` — compact preferences and synced keys.
+- `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` — localized settings labels.
+- `test/ui/widgets/mediabar/banner_media_bar_test.dart`, `test/data/repositories/media_bar_external_lists_test.dart` — layout and source regression coverage.
 
-**Dependencies/boundary.** Uses the existing calendar repository and sidebar clock. MF-05 may supply optional poster URLs/cache behavior, but MF-01 remains separable from that service. Keep the rail free of cross-server/custom-row dependencies.
+### Removal procedure
 
-## MF-02 — Compact Classic Home Rows
+1. In `banner_media_bar.dart`, remove only the compact-banner layout branch, compact overlay/clock and Upcoming Releases slot. Preserve ordinary banner art, slide rotation, rating and navigation behavior.
+2. Remove `upcoming_releases_rail.dart` and its imports/callers only after checking whether any other current caller exists. Do not remove `CalendarRepository`, calendar models, or the shared sidebar clock.
+3. In `home_screen.dart`, remove the compact slot-height calculation and compact-specific Home integration. Restore the standard media-bar extent and drawn height together; keep them synchronized.
+4. In `media_bar_settings_screen.dart`, remove the two compact controls and the External source option only as part of this feature's removal.
+5. In `media_bar_repository.dart`, remove the External-only branch and its source constant/picker wiring; preserve ordinary configured external-list mixing and baseline library fallback semantics.
+6. Remove `compactBannerEnabled`, `compactBannerUpcomingReleases`, and their sync keys from `user_preferences.dart`; remove only their localization entries/getters and regenerate localization outputs using the pinned toolchain.
+7. Remove MF-01-only assertions from `banner_media_bar_test.dart` and External-source cases from `media_bar_external_lists_test.dart`; keep unrelated banner and repository tests.
 
-**Purpose.** Tighten Classic (v1) home-row geometry on TV without changing Modern or Carousel layouts.
-
-**Behavior (clarified target).**
-- Controlled by `compactClassicHomeRowEnabled` (default false).
-- Reduce vertical padding/spacing between home rows.
-- Ensure the full selection border around the focused poster is visible; its top edge must not be clipped. Preserve enough inset for the focus outline. The interim implementation adds 5px compact-mode top headroom to match the card focus-ring inset.
-- When navigating down from the media bar, do not scroll immediately. Keep the media bar and first two home rows visible together; defer page scrolling until focus reaches the third home row.
-- Home backdrop source and decode requests use up to 1920px artwork (including TMDB/Seerr backdrops); retain the 1920px decode ceiling for 4K TV viewports.
-- Setting is exposed in Classic home-row settings and synced.
-- Geometry changes apply only to TV Classic rows; non-TV and other layouts retain normal geometry.
-
-**Primary files.**
-- `lib/ui/screens/home/home_screen.dart` — geometry and TV Classic conditional behavior.
-- `lib/ui/screens/settings/panel/home_screen_category_screen.dart` — setting.
-- `lib/preference/user_preferences.dart` — preference and sync key.
-
-**Boundary.** MF-02 does not add or depend on a library sorting feature. Library ordering remains the existing server/library-order behavior.
-
-## MF-03 — Delayed Auto-Skip
-
-**Purpose.** Add an optional delayed automatic seek for media segments while preserving a manual skip action and explicit cancellation.
-
-**Behavior.**
-- Adds `MediaSegmentAction.delayedSkip`, serialized as `delayedSkip` in the existing per-segment action preference.
-- Starts a 10-second countdown from segment start, then seeks to the segment end. It does not advance or exit playback.
-- Applies to the Flutter player and native Apple TV prompt path.
-- Manual skip cancels the pending timer and takes immediate priority.
-- First Back/Menu cancels the pending automatic seek but leaves the manual skip prompt available; a subsequent Back/Menu hides the prompt.
-- Cancelled segment identity/end are retained across prompt dismissal and service reloads, preventing the same segment from silently re-arming. The cancellation marker is cleared after playback leaves the segment.
-
-**Settings and localization.** The delayed action is the additional per-segment choice in Automation & Queue; live preview and localized label are wired to the same action.
-
-**Primary files.**
-- `lib/data/services/media_segment_service.dart` — segment action handling.
-- `lib/data/utils/media_segment_actions.dart` — action serialization/name mapping.
-- `lib/ui/screens/playback/video_player_screen.dart` — Flutter countdown, cancellation and seek.
-- `lib/ui/widgets/playback/skip_segment_overlay.dart` — countdown presentation.
-- `lib/ui/screens/playback/appletv_playback_prompt_controller.dart` — Apple TV prompt/timer state.
-- `lib/ui/screens/playback/appletv_player_host_screen.dart` and `lib/playback/native_apple_player_backend.dart` — bridge integration.
-- `tvos/Runner/Playback/NativeApplePlayerChannel.swift` and `NativeApplePlayerViewController.swift` — native tvOS Menu/ring behavior.
-- `lib/ui/screens/settings/panel/automation_queue_screen.dart`, `lib/ui/screens/settings/live_preview/preview_row_options_home.dart`, `lib/ui/screens/settings/live_preview/settings_live_preview.dart` — settings and preview.
-- `lib/preference/preference_constants.dart`, `lib/l10n/app_en.arb`, generated localization files — persisted action/label support.
-- Tests: `test/data/services/media_segment_service_test.dart`, `test/data/utils/media_segment_actions_test.dart`, `test/playback/appletv_prompt_controller_test.dart`.
-
-**Boundary.** MF-03 reuses the existing segment prompt and player paths. Remove its action/timer state from both Flutter and Apple TV implementations together; do not leave the native countdown bridge active on its own.
-
-## MF-04 — tvOS Sideload Workflow Fix
-
-**Purpose.** Make the CI tvOS build step distinguish expected unsigned-runner signing limitations from genuine build failures and verify generated CocoaPods framework integration.
-
-**Behavior.** `.github/workflows/build.yml` captures `flutter-tvos` output in a temporary log. A non-zero build result is tolerated only when the log matches a recognized code-signing/provisioning limitation. Other failures print the log tail and fail with the original exit status. The workflow also requires a non-empty `tvos/Flutter/Generated.xcconfig` and checks the Pods-Runner Release framework input/output xcfilelists after `pod install`.
-
-**Primary file.** `.github/workflows/build.yml`.
-
-**Validation status.** YAML parsing and `git diff --check` passed locally. The actual GitHub Actions run and macOS/Xcode tvOS build are post-push checks and must be recorded separately; a signing-limited build is not equivalent to a successful signed tvOS app build.
-
-**Boundary.** This feature is workflow-only. It does not own application runtime code.
-
-## MF-05 — Better Posters
-
-**Purpose.** Optionally resolve better external poster artwork from btttr.cc while preserving the server-provided poster as a fallback.
-
-**Behavior (clarified target and known regression).**
-- Controlled by device-local `external_posters_enabled` (default false).
-- Uses IMDb-backed poster URLs without rewriting server poster paths.
-- Feature-owned service includes a bounded persisted item-to-URL index and separate disk cache, plus provider-ID enrichment for row items when needed.
-- Server artwork is the fallback if external artwork is missing or fails.
-- Applies only to home rows, MF-01 Upcoming Releases, and library/folder grids. Detail pages are excluded.
-- **Reported bug:** Better Posters initially fail to load on home rows. My Media folder posters do load. After visiting My Media and returning Home, Continue Watching & Next Up shows external posters, but Recently Added Movies and Recently Added TV Shows continue using server artwork. Investigation found the Home row image URL cache did not include the resolved Better Posters URL state, which could pin a null/server poster result after IDs/index registration became available. An interim local fix adds that resolution to the cache key so the image URL recomputes when the Better Posters result changes. The reported behavior still needs device verification.
-
-**Primary files.**
-- `lib/data/services/better_posters_service.dart` — resolution, index persistence, cache manager and provider-ID enrichment.
-- `lib/data/services/row_data_source.dart` — row data/provider-ID integration.
-- `lib/data/viewmodels/library_browse_view_model.dart`, `folder_browse_view_model.dart` — browse data integration.
-- `lib/ui/screens/home/home_row_card_image.dart`, `home_screen.dart` — home-row poster selection.
-- `lib/ui/screens/browse/library_browse_screen.dart`, `folder_browse_screen.dart` — library/folder grids.
-- `lib/ui/widgets/media_card.dart`, `bounded_network_image.dart`, `image_source.dart` — optional image cache/fallback plumbing.
-- `lib/main.dart` — service initialization.
-- `lib/preference/user_preferences.dart`, `lib/ui/screens/settings/panel/home_screen_category_screen.dart`, `lib/ui/screens/settings/settings_side_panel.dart` — preference and settings integration.
-- `lib/ui/widgets/mediabar/upcoming_releases_rail.dart` — calendar poster presentation.
-- Tests: `test/data/services/better_posters_service_test.dart`, `test/ui/screens/home/home_row_card_image_test.dart`, `test/ui/screens/home/home_row_image_url_test.dart`.
-
-**Boundary.** Do not add Better Posters calls to detail-page screens or make MF-01's calendar data model depend on poster-service registration. The card/image fallback parameters are shared integration seams; keep them optional so the default image path is unchanged when the feature is disabled.
+**Do not remove:** calendar services/models, the normal Banner media bar, unrelated external-list configuration, or shared navigation/clock behavior.
 
 ---
 
-## Excluded / not present in beta.2
+## MF-02 — Compact Classic Home Rows, focus hold, and Home backdrop quality
 
-The following are explicitly outside this five-feature set and must not be described as part of this branch:
-- **MF-06 Merge Servers** — not included in this recreation.
-- **MF-07 Custom Row Sources** — not included in this recreation.
-- **LibrarySorting** — not restored.
-- Remux-specific server preferences, source prioritization, and row deduplication — not added.
+### Current implementation
+
+- `compactClassicHomeRowEnabled` defaults to `false`. The setting is shown for Classic (v1) home rows and is intended for TV Classic row spacing; Modern and Carousel layouts retain their own geometry.
+- Compact Classic mode tightens vertical row spacing. Classic rows also retain a minimum 4px top headroom for the focus border when Modern spacing is not in use; dynamic headroom is added when card-focus expansion is enabled. The spacing/geometry branches live in `home_screen.dart` and `home_row_spacing.dart`.
+- Separately from the Compact Classic preference, Banner media-bar mode holds the page at the top while focus moves through the first two home rows (row indices 0 and 1). Normal focus-band scrolling begins when focus reaches the third home row (index 2). This guard is keyed to Banner mode, not to `compactClassicHomeRowEnabled` or `compactBannerEnabled`.
+- Compact Banner's media-bar slot height is documented under MF-01; do not duplicate or remove that sizing as part of the Classic row setting.
+- Home backdrop source requests for TMDB/Seerr use up to 1920px artwork, and `HomeBackdrop` permits decode widths up to 1920px. The TMDB background-service fallback uses `w1920` rather than `w1280`. This improves source/decode resolution but does not guarantee that every upstream image is natively 1920px.
+
+### Primary files
+
+- `lib/ui/screens/home/home_screen.dart` — Classic row geometry, focus hold and Home backdrop URL selection.
+- `lib/ui/widgets/home_row_spacing.dart` — row-spacing calculations.
+- `lib/ui/screens/home/home_backdrop.dart` — backdrop decode ceiling.
+- `lib/data/services/background_service.dart` — TMDB fallback URL sizing.
+- `lib/ui/screens/settings/panel/home_screen_category_screen.dart` — Compact Classic setting.
+- `lib/preference/user_preferences.dart` — preference and sync key.
+- `test/ui/screens/home/home_backdrop_top_test.dart`, `test/data/background_service_seerr_backdrop_test.dart` — 1920px decode/source checks.
+
+### Removal procedure
+
+1. In `home_screen.dart` and `home_row_spacing.dart`, remove only `compactClassicHomeRowEnabled` conditionals, compact-only geometry and focus-ring clearance. Restore baseline Classic spacing without changing Modern or Carousel behavior.
+2. Remove the Compact Classic setting tile from `home_screen_category_screen.dart` and its preference/sync key from `user_preferences.dart`.
+3. The first-two-row Banner focus hold is a separate behavior in `home_screen.dart`: remove `_bannerScrollStartRowIndex`, `_bannerKeepsPositionAt`, and the corresponding guards in initial focus restoration, adjacent-row navigation, return realignment and full-screen row snapping only if that behavior is intentionally being reverted. Do not tie its removal to the Compact Classic setting.
+4. If reverting the backdrop improvement, restore the previous request/decode ceilings consistently in `home_screen.dart`, `home_backdrop.dart` and `background_service.dart`; update the two backdrop tests. Do not change unrelated backdrop selection/fallback behavior.
+
+**Do not remove:** baseline row spacing preferences, Modern/Carousel geometry, general focus navigation, or unrelated backdrop providers.
+
+---
+
+## MF-03 — Delayed Auto-Skip
+
+### Current implementation
+
+- Adds `MediaSegmentAction.delayedSkip`, stored as `delayedSkip` in the existing per-segment action preference. It is selected per segment type in Automation & Queue; it is not a global auto-skip toggle.
+- On entering a segment configured for delayed skip, the player presents the skip affordance and schedules a seek to the segment end at `segment.start + 10 seconds`. If playback is already more than ten seconds into the segment when detected, the remaining delay is zero.
+- The action seeks to the segment end; it does not advance the queue or exit playback by itself. Existing outro/Next Up handling still applies where the player already handles an outro.
+- Manual Skip cancels the pending timer and takes immediate priority.
+- On Flutter TV and native Apple TV, the first Back/Menu press during the countdown cancels the automatic seek while leaving the manual Skip prompt visible. A subsequent Back/Menu press dismisses the prompt.
+- The cancelled segment ID/end are retained so the countdown does not silently re-arm for that same segment after prompt dismissal or service/controller reload. The marker clears after playback reaches/leaves the segment end or a new explicit entry/replay condition.
+- Flutter and native Apple TV paths both implement this behavior; their timer, deadline, bridge event and cancellation logic must be kept in sync.
+
+### Primary files
+
+- `lib/data/services/media_segment_service.dart` — delayed action detection and segment identity.
+- `lib/data/utils/media_segment_actions.dart` — action serialization/parsing.
+- `lib/ui/screens/playback/video_player_screen.dart` — Flutter countdown, manual skip and Back cancellation.
+- `lib/ui/widgets/playback/skip_segment_overlay.dart` — countdown presentation.
+- `lib/ui/screens/playback/appletv_playback_prompt_controller.dart` — Apple TV timer and cancellation state.
+- `lib/ui/screens/playback/appletv_player_host_screen.dart`, `lib/playback/native_apple_player_backend.dart` — native bridge integration.
+- `tvos/Runner/Playback/NativeApplePlayerChannel.swift`, `NativeApplePlayerViewController.swift` — native countdown ring and Menu handling.
+- `lib/ui/screens/settings/panel/automation_queue_screen.dart`, `lib/ui/screens/settings/live_preview/preview_row_options_home.dart`, `lib/ui/screens/settings/live_preview/settings_live_preview.dart` — settings and preview.
+- `lib/preference/preference_constants.dart`, `lib/l10n/app_en.arb`, generated localization files — enum/action label support.
+- `test/data/services/media_segment_service_test.dart`, `test/data/utils/media_segment_actions_test.dart`, `test/playback/appletv_prompt_controller_test.dart` — action/controller coverage.
+
+### Removal procedure
+
+1. Remove `delayedSkip` from `MediaSegmentAction`, `media_segment_actions.dart`, `media_segment_service.dart` and its persisted serialization. Preserve baseline `nothing`, `skip` and `askToSkip` semantics.
+2. Remove delayed timer/deadline/cancelled-segment state from `video_player_screen.dart` and delayed countdown presentation from `skip_segment_overlay.dart`; retain the ordinary manual skip prompt.
+3. Remove delayed timer/deadline/cancellation state from `appletv_playback_prompt_controller.dart`, and remove only delayed-skip bridge events/arguments from `appletv_player_host_screen.dart` and `native_apple_player_backend.dart`.
+4. Remove the native deadline/ring and Menu cancellation additions from `NativeApplePlayerChannel.swift` and `NativeApplePlayerViewController.swift`. Preserve ordinary native Menu and manual Skip behavior.
+5. Remove the delayed action choice and preview support from Automation & Queue/live preview, plus only its preference/localization additions.
+6. Remove delayed-skip-specific test cases while retaining tests for baseline segment actions, manual skip and Next Up behavior.
+
+**Critical coupling:** Flutter and native Apple TV changes must be removed together. Do not leave a native countdown or bridge event that can seek after the Dart cancellation path is removed.
+
+---
+
+## MF-04 — tvOS Sideload Workflow Fix
+
+### Current implementation
+
+- `.github/workflows/build.yml` captures `flutter-tvos build tvos` output in a temporary log.
+- A non-zero result is tolerated only if the log matches a recognized code-signing/provisioning limitation expected on the unsigned CI runner. Other failures print the log tail and fail with the original status.
+- The workflow requires a non-empty `tvos/Flutter/Generated.xcconfig` and ensures `FLUTTER_ROOT` is present.
+- After plugin restoration and `pod install`, the workflow verifies both Pods-Runner Release framework input/output xcfilelists exist.
+- These checks validate workflow preparation and expected unsigned-runner behavior; they do not prove a signed tvOS archive or installable app was produced.
+
+### Primary file
+
+- `.github/workflows/build.yml`.
+
+### Removal procedure
+
+- Revert only the MF-04 logging/signing-classification and generated-config/Pods xcfilelist checks in the tvOS build job. Preserve unrelated workflow jobs, signing configuration, dependencies and platform build steps.
+- Validate YAML and run the affected GitHub Actions workflow. Confirm the intended unsigned-runner behavior before removing the signing-failure classification.
+
+**Validation status:** a successful signed macOS/Xcode tvOS archive and a current GitHub Actions result have not been established by this audit. Do not mark them passed without a completed run.
+
+---
+
+## MF-05 — Better Posters
+
+### Current implementation
+
+- `external_posters_enabled` defaults to `false` and is device-local. When enabled, IMDb-backed poster URLs can resolve through `https://btttr.cc/poster-qa/...`; server artwork remains the fallback.
+- The service maintains a persisted item-to-URL index, enriches episode/season items with parent-series provider IDs when needed, and prunes stale entries. The dedicated btttr.cc image cache is bounded (2,000 objects, 30-day stale period); the URL index is capped at 10,000 entries and stale entries are pruned on a 24-hour cadence.
+- External poster art is used in Home poster rows, Upcoming Releases, and library/folder browse grids. It is not wired into detail-page artwork.
+- Home row URL cache keys include the currently resolved external URL (including parent-series URL) and enabled state, so late Better Posters index/registration results invalidate stale cached server/null poster choices.
+- `MediaCard` supports an optional fallback URL and cache manager. The fallback preserves server artwork if the external poster fetch fails.
+- **Device verification remains outstanding:** the earlier report was that external posters initially failed in some Home rows until visiting My Media. The cache-key correction is present, and code-level tests cover URL selection and service behavior, but this audit did not verify the behavior on a physical TV. Do not describe that reported symptom as conclusively fixed until device validation.
+
+### Primary files
+
+- `lib/data/services/better_posters_service.dart` — URL resolution, persisted index, provider-ID enrichment and dedicated cache.
+- `lib/main.dart` — service preference initialization.
+- `lib/data/services/row_data_source.dart` — row/provider-ID registration.
+- `lib/data/viewmodels/library_browse_view_model.dart`, `folder_browse_view_model.dart` — browse data enrichment.
+- `lib/ui/screens/home/home_row_card_image.dart`, `home_screen.dart` — Home poster selection and URL cache key.
+- `lib/ui/screens/browse/library_browse_screen.dart`, `folder_browse_screen.dart` — browse-grid poster selection/fallback.
+- `lib/ui/widgets/media_card.dart`, `bounded_network_image.dart`, `image_source.dart` — optional cache/fallback plumbing.
+- `lib/ui/widgets/mediabar/upcoming_releases_rail.dart` — optional calendar poster integration.
+- `lib/preference/user_preferences.dart`, `lib/ui/screens/settings/panel/home_screen_category_screen.dart`, `lib/ui/screens/settings/settings_side_panel.dart` — device-local preference and settings.
+- `test/data/services/better_posters_service_test.dart`, `test/ui/screens/home/home_row_card_image_test.dart`, `test/ui/screens/home/home_row_image_url_test.dart` — service and image URL coverage.
+
+### Removal procedure
+
+1. Remove `better_posters_service.dart`, its initialization/registration in `main.dart`, and its persisted index/cache only after removing all callers.
+2. Remove `external_posters_enabled` and the related settings/navigation integration from `user_preferences.dart`, `home_screen_category_screen.dart` and `settings_side_panel.dart`.
+3. Remove provider-ID enrichment from `row_data_source.dart`, `library_browse_view_model.dart` and `folder_browse_view_model.dart`; preserve baseline row loading and pagination.
+4. Remove external poster URL selection and cache-key contribution from `home_row_card_image.dart` and `home_screen.dart`; preserve normal server poster selection and cache behavior.
+5. Remove external URL/fallback/cache-manager arguments from library/folder grids and `MediaCard`/image widgets only after checking every call site. These are shared components; retain any parameters still used by unrelated callers.
+6. Remove the rail's Better Posters lookup/cache use from `upcoming_releases_rail.dart`, but preserve ordinary calendar poster paths if MF-01 remains.
+7. Remove MF-05-only tests and assertions. Keep baseline image API and detail-page artwork unchanged.
+
+**Do not remove:** server poster paths, CalendarRepository/calendar models, baseline image widgets, or detail-page artwork.
+
+---
+
+## Additional beta.2 maintenance changes (outside MF-01…MF-05)
+
+These changes are also present in the beta.2 source comparison and must not be lost when documenting or reverting a feature.
+
+### Continue Watching / Next Up merged-row ordering
+
+- `lib/ui/screens/home/home_view_model.dart` merges the two sources independently: Continue Watching remains ahead of Next Up, each source is sorted within its own group, duplicates are removed without moving the Continue Watching position, and a dated Next Up duplicate may enrich an undated Continue Watching item without changing its position.
+- The same merge is used for initial loading and pagination.
+- Regression coverage: `test/ui/screens/home/home_merged_resume_paging_test.dart`.
+
+### Home/settings maintenance fixes
+
+- `lib/ui/screens/settings/panel/home_screen_category_screen.dart` includes tvOS build repairs for the home-row style settings: the rows-style label helper and local `rowsStyle` value are defined, and stale controls/stray list syntax were removed in the associated build fix. These are not a new feature slice; preserve the current settings implementation when removing MF-02 or MF-05.
+- The branch also contains upstream merge commits that brought `origin/main` into `beta.2`. Preserve those merges; do not merge beta.2 back into `main`.
+
+---
+
+## Cross-feature shared-file cautions
+
+| Shared area | Feature(s) | Removal caution |
+|---|---|---|
+| `lib/ui/screens/home/home_screen.dart` | MF-01, MF-02, MF-05 | Remove only feature-owned branches. Preserve the upstream Home screen, row navigation, resume behavior and unrelated row types. |
+| `lib/preference/user_preferences.dart` | MF-01, MF-02, MF-05 | Remove only named preferences and their sync entries. MF-05 is device-local; compact banner preferences are synced. |
+| Localization files | MF-01, MF-03 | Remove only feature-owned ARB keys and regenerate all generated locale APIs. |
+| `lib/ui/widgets/media_card.dart`, `bounded_network_image.dart`, `image_source.dart` | MF-05 | Optional fallback/cache arguments may have other callers; inspect all call sites first. |
+| `upcoming_releases_rail.dart` | MF-01, MF-05 | MF-01 owns the rail/calendar presentation; MF-05 only supplies optional external poster resolution. |
+| Playback Dart/native bridge and Swift | MF-03 | Remove Flutter and native delayed timer/deadline/cancellation logic together. |
+| `.github/workflows/build.yml` | MF-04 | Revert only MF-04 steps; preserve other CI changes. |
+
+## Explicitly absent from beta.2
+
+- **MF-06 Merge Servers** — not implemented in this feature branch.
+- **MF-07 Custom Row Sources** — not implemented in this feature branch.
+- `LibrarySorting` — not restored.
+- Remux-specific server preferences, source prioritization and row deduplication — not added.
 - Better Posters overrides on detail pages — not added.
 
-Do not copy old MF-06/MF-07 implementation blocks from the historical backup into `beta.2`.
+Do not copy old MF-06/MF-07 implementation blocks from historical backups into beta.2.
 
-## Clarified adjustment and bug backlog
+## Validation and known limits
 
-The MF-01/MF-02 details above are clarified targets, not claims that all adjustments are already implemented. Historical beta.1 geometry is a reference and needs TV viewport validation. MF-05 home-row poster loading is an open regression.
+- The historical validation snapshot at revision `aeff07d36de895afcaee25a60125f8ba48476ffa` reported 7,420 passing tests and a full analyzer run with 0 errors but 431 warning/info diagnostics. This is a historical snapshot, not validation of the current audited revision.
+- For the 2026-12-19 focus/backdrop change, `dart format` and `git diff --check` passed. Focused analysis completed with no errors or warnings and four informational findings. The focused Flutter tests did not execute because `pdfium_dart` required a native C compiler not configured on the Linux host.
+- Physical TV validation of first-two-row focus hold and Better Posters Home-row behavior remains outstanding.
+- MF-04 GitHub Actions and a signed macOS/Xcode tvOS archive remain unverified.
+- This documentation audit did not modify application code or rerun the full test suite.
 
-## Validation snapshot
+## Ongoing maintenance
 
-At the verified revision above:
-- `flutter test`: **7,420 passed**, exit code 0.
-- Focused analysis of changed Dart sources: **0 errors** (10 existing infos).
-- Full `flutter analyze`: **0 errors**, but exits non-zero because the repository reports 431 warning/info diagnostics.
-- `git diff --check`: passed.
-- MF-04 workflow YAML parsing: passed.
-- Native Swift/Xcode tvOS build and live GitHub Actions execution: **pending post-push CI**; do not mark as passed until the workflow completes.
-
-## Keeping this document current
-
-Use MF-01…MF-05 identifiers in issues, commits, test notes, and removal documentation. Update the owning feature section and the removal guide whenever an integration point changes. The `beta.2` branch and its current source tree are authoritative; historical patch backups are behavior references only.
-
-### MF-01 clarification implementation update (2026-11-22)
-- Upcoming Releases is a horizontal poster rail with up to eight cards; each card displays only title and `today`, relative days through 7, or the release date beyond that window.
-- Compact banner area expands within the TV viewport to provide room for the separate poster rail. Clock visibility/format follows existing clock preferences and is positioned top-right.
-- Media Bar Source `External` now selects only configured external lists, with no library fallback.
-- Compact MF-01 now deliberately uses clean backdrop artwork in its banner container, keeping title/logo text as a separate bottom-left overlay.
-- Release poster tiles retain server poster art under external artwork so failed external poster fetches fall back gracefully.
+- Use MF-01…MF-05 identifiers in issues, commits, tests and this document.
+- Keep implementation notes, removal scope and shared-file cautions together here. Do not create a second removal-guide document.
+- Update the audited revision/date after each completed source audit. Record device/CI validation separately from local static checks.
+- Treat `beta.2` source as authoritative; historical backups are reference-only.
