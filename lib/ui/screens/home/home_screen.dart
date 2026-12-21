@@ -5053,7 +5053,7 @@ class HomeRowListState extends State<HomeRowList>
       _fetchBackdropIfNeeded(item);
       final path =
           _dynamicBackdrops[item.id] ?? item.rawData['BackdropPath'] as String?;
-      return _hasSeerrBackdrop(path) ? seerrTmdbImageUrl(path, 1920) : null;
+      return _hasSeerrBackdrop(path) ? seerrTmdbOriginalImageUrl(path) : null;
     }
     return carouselBackdropUrl(
       item,
@@ -5902,7 +5902,9 @@ class HomeRowListState extends State<HomeRowList>
                         valueListenable: _activeFocusedRowNotifier,
                         builder: (context, activeRowIndex, _) {
                           return AnimatedPadding(
-                            duration: _focusedRowSpacingDuration,
+                            duration: PlatformDetection.isTV
+                                ? Duration.zero
+                                : _focusedRowSpacingDuration,
                             curve: Curves.easeOut,
                             padding: EdgeInsets.symmetric(
                               vertical:
@@ -7864,11 +7866,11 @@ class HomeRowListState extends State<HomeRowList>
       }
       final dynamicBackdrop = _dynamicBackdrops[item.id];
       if (dynamicBackdrop != null) {
-        return seerrTmdbImageUrl(dynamicBackdrop, 1920);
+        return seerrTmdbOriginalImageUrl(dynamicBackdrop);
       }
       final backdrop = item.rawData['BackdropPath'] as String?;
       if (_hasSeerrBackdrop(backdrop)) {
-        return seerrTmdbImageUrl(backdrop, 1920);
+        return seerrTmdbOriginalImageUrl(backdrop);
       }
       return seerrTmdbImageUrl(item.rawData['PosterPath'] as String?, 300);
     }

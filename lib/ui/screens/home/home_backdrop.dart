@@ -140,10 +140,10 @@ class HomeBackdrop extends StatelessWidget {
             .round();
     final maxWidth = targetPxWidth < 480
         ? 480
-        : (targetPxWidth > 1920 ? 1920 : targetPxWidth);
+        : (targetPxWidth > 3840 ? 3840 : targetPxWidth);
     return BoundedNetworkImage(
       imageUrl: imageUrl,
-      scale: blur > 0 ? 0.3 : 1.0,
+      scale: 1.0,
       minWidth: 320,
       maxWidth: maxWidth,
       blurSigma: blur > 0 ? GlassSettings.decorativeSigma(blur) : 0,

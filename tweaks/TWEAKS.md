@@ -72,25 +72,29 @@ The beta-only source changes are accounted for below under MF-01 through MF-05 a
 - `compactClassicHomeRowEnabled` defaults to `false`. The setting is shown for Classic (v1) home rows and is intended for TV Classic row spacing; Modern and Carousel layouts retain their own geometry.
 - Compact Classic mode tightens vertical row spacing. Classic rows also retain a minimum 4px top headroom for the focus border when Modern spacing is not in use; dynamic headroom is added when card-focus expansion is enabled. The spacing/geometry branches live in `home_screen.dart` and `home_row_spacing.dart`.
 - Separately from the Compact Classic preference, Banner media-bar mode holds the page at the top while focus moves through the first two home rows (row indices 0 and 1). Normal focus-band scrolling begins when focus reaches the third home row (index 2). This guard is keyed to Banner mode, not to `compactClassicHomeRowEnabled` or `compactBannerEnabled`.
+- On TV platforms, the focused-row vertical breathing room remains, but its `AnimatedPadding` duration is zero. The row therefore reaches its expanded spacing immediately instead of animating when focus moves from the media bar into the home rows. Non-TV behavior retains the 200ms transition. This is independent of card focus scaling and the Compact Classic preference.
 - Compact Banner's media-bar slot height is documented under MF-01; do not duplicate or remove that sizing as part of the Classic row setting.
-- Home backdrop source requests for TMDB/Seerr use up to 1920px artwork, and `HomeBackdrop` permits decode widths up to 1920px. The TMDB background-service fallback uses `w1920` rather than `w1280`. This improves source/decode resolution but does not guarantee that every upstream image is natively 1920px.
+- Server-backed Home backdrop requests allow up to 3840px, and `HomeBackdrop` decodes up to the rendered physical-pixel width, capped at 3840px. Blurred backdrops retain the same decode scale rather than applying an additional 0.3 downscale.
+- TMDB/Seerr Home backdrops use TMDB's `original` image path. The earlier `w1920` path was not a supported TMDB size variant and did not reliably improve image quality. Poster artwork continues to use its smaller poster-specific size. Source-native resolution still limits the actual pixels available; this does not upscale an image beyond its source.
 
 ### Primary files
 
-- `lib/ui/screens/home/home_screen.dart` — Classic row geometry, focus hold and Home backdrop URL selection.
+- `lib/ui/screens/home/home_screen.dart` — Classic row geometry, focus hold, TV row-spacing transition and Home backdrop URL selection.
 - `lib/ui/widgets/home_row_spacing.dart` — row-spacing calculations.
-- `lib/ui/screens/home/home_backdrop.dart` — backdrop decode ceiling.
-- `lib/data/services/background_service.dart` — TMDB fallback URL sizing.
+- `lib/ui/screens/home/home_row_card_image.dart` — TMDB original-size backdrop URL helper.
+- `lib/ui/screens/home/home_backdrop.dart` — physical-pixel decode ceiling and blur decode scale.
+- `lib/data/services/background_service.dart` — 3840px server image requests and TMDB original-size fallback.
 - `lib/ui/screens/settings/panel/home_screen_category_screen.dart` — Compact Classic setting.
 - `lib/preference/user_preferences.dart` — preference and sync key.
-- `test/ui/screens/home/home_backdrop_top_test.dart`, `test/data/background_service_seerr_backdrop_test.dart` — 1920px decode/source checks.
+- `test/ui/screens/home/home_backdrop_top_test.dart`, `test/data/background_service_seerr_backdrop_test.dart` — 3840px decode ceiling, full blur decode scale and TMDB original-path checks.
 
 ### Removal procedure
 
 1. In `home_screen.dart` and `home_row_spacing.dart`, remove only `compactClassicHomeRowEnabled` conditionals, compact-only geometry and focus-ring clearance. Restore baseline Classic spacing without changing Modern or Carousel behavior.
 2. Remove the Compact Classic setting tile from `home_screen_category_screen.dart` and its preference/sync key from `user_preferences.dart`.
 3. The first-two-row Banner focus hold is a separate behavior in `home_screen.dart`: remove `_bannerScrollStartRowIndex`, `_bannerKeepsPositionAt`, and the corresponding guards in initial focus restoration, adjacent-row navigation, return realignment and full-screen row snapping only if that behavior is intentionally being reverted. Do not tie its removal to the Compact Classic setting.
-4. If reverting the backdrop improvement, restore the previous request/decode ceilings consistently in `home_screen.dart`, `home_backdrop.dart` and `background_service.dart`; update the two backdrop tests. Do not change unrelated backdrop selection/fallback behavior.
+4. The TV-only instant focused-row spacing is separate from card scaling: restore `_focusedRowSpacingDuration` as the `AnimatedPadding` duration only if the row expansion animation is intentionally being brought back.
+5. If reverting the backdrop improvement, restore the previous request/decode ceilings consistently in `home_screen.dart`, `home_row_card_image.dart`, `home_backdrop.dart` and `background_service.dart`; update the backdrop tests. Do not change unrelated backdrop selection/fallback behavior.
 
 **Do not remove:** baseline row spacing preferences, Modern/Carousel geometry, general focus navigation, or unrelated backdrop providers.
 
@@ -237,8 +241,8 @@ Do not copy old MF-06/MF-07 implementation blocks from historical backups into b
 ## Validation and known limits
 
 - The historical validation snapshot at revision `aeff07d36de895afcaee25a60125f8ba48476ffa` reported 7,420 passing tests and a full analyzer run with 0 errors but 431 warning/info diagnostics. This is a historical snapshot, not validation of the current audited revision.
-- For the 2026-12-19 focus/backdrop change, `dart format` and `git diff --check` passed. Focused analysis completed with no errors or warnings and four informational findings. The focused Flutter tests did not execute because `pdfium_dart` required a native C compiler not configured on the Linux host.
-- Physical TV validation of first-two-row focus hold and Better Posters Home-row behavior remains outstanding.
+- For the 2026-12-21 MF-02 follow-up, `dart format` and `git diff --check` passed after restoring the instant TV row-spacing transition and correcting backdrop source/decode sizing. Focused Dart analysis completed with 0 errors and 0 warnings (four informational diagnostics, including existing Flutter import/deprecation notices). The focused Flutter tests could not start because `pdfium_dart` requires a native C compiler that is not configured on the Linux host.
+- Physical TV validation of first-two-row focus hold, instant row-spacing transition and Better Posters Home-row behavior remains outstanding.
 - MF-04 GitHub Actions and a signed macOS/Xcode tvOS archive remain unverified.
 - This documentation audit did not modify application code or rerun the full test suite.
 

@@ -38,6 +38,10 @@ void main() {
     await GetIt.instance.reset();
   });
 
+  test('server backdrop request ceiling supports 4K displays', () {
+    expect(BackgroundService.backdropMaxWidth, 3840);
+  });
+
   test('a Seerr card with no backdrop clears the page background rather than '
       'blurring its poster', () {
     service.setBackgroundUrl('https://image.tmdb.org/t/p/w1280/previous.jpg');
@@ -50,7 +54,10 @@ void main() {
 
   test('a Seerr card shows its backdrop, from a TMDB path or a full URL', () {
     service.setBackground(_seerrCard('/backdrop.jpg'));
-    expect(service.currentUrl, 'https://image.tmdb.org/t/p/w1920/backdrop.jpg');
+    expect(
+      service.currentUrl,
+      'https://image.tmdb.org/t/p/original/backdrop.jpg',
+    );
 
     service.setBackground(_seerrCard('https://example.com/backdrop.jpg'));
     expect(service.currentUrl, 'https://example.com/backdrop.jpg');

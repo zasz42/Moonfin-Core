@@ -13,7 +13,7 @@ import 'media_server_client_factory.dart';
 enum BlurContext { details, browsing, none }
 
 class BackgroundService {
-  static const backdropMaxWidth = 1920;
+  static const backdropMaxWidth = 3840;
 
   // Item types whose art is a cover, not a backdrop, so the backdrop layer
   // falls back to their primary image.
@@ -111,7 +111,7 @@ class BackgroundService {
         if (backdropPath.startsWith('http')) {
           urls.add(backdropPath);
         } else if (backdropPath.startsWith('/')) {
-          urls.add('https://image.tmdb.org/t/p/w1920$backdropPath');
+          urls.add('https://image.tmdb.org/t/p/original$backdropPath');
         }
       }
     }
