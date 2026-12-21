@@ -97,10 +97,8 @@ class MediaBarRepository {
       _ => const ['tvshows', 'movies'],
     };
 
-    final externalPool = await _fetchExternalPool(
-      _splitCsv(UserPreferences.mediaBarExternalLists),
-      includeTypes,
-    );
+    final externalListIds = _splitCsv(UserPreferences.mediaBarExternalLists);
+    final externalPool = await _fetchExternalPool(externalListIds, includeTypes);
     // MF-01: External source exclusively uses configured external lists.
     if (_prefs.get(UserPreferences.mediaBarSourceType) ==
         UserPreferences.mediaBarSourceExternal) {
@@ -112,9 +110,11 @@ class MediaBarRepository {
           : MediaBarReady(slides);
     }
 
-    // Lists picked on their own fill the bar alone. When they come back empty
-    // the bar falls back to the libraries the same way it does with no picks.
-    if (externalPool.isNotEmpty &&
+    // When external lists are the only configured sources, never broaden the
+    // selection to every server library just because the list fetch is empty.
+    // An empty selected source should stay empty rather than reveal unrelated
+    // library titles.
+    if (externalListIds.isNotEmpty &&
         libraryIds.isEmpty &&
         collectionIds.isEmpty) {
       final slides = await _finishSlides(
@@ -124,7 +124,9 @@ class MediaBarRepository {
         excludedGenres,
         sortOrder,
       );
-      if (slides.isNotEmpty) return MediaBarReady(slides);
+      return slides.isEmpty
+          ? const MediaBarError('No external list items available')
+          : MediaBarReady(slides);
     }
 
     final allParentIds = <String>{};

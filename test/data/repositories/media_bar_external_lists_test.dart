@@ -67,6 +67,7 @@ void main() {
     Map<String, Map<String, dynamic>> details = const {},
     int failingFetches = 0,
     String? source,
+    bool allowEmpty = false,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final store = PreferenceStore();
@@ -187,7 +188,9 @@ void main() {
     final repo = MediaBarRepository(client, prefs);
     GetIt.instance.registerSingleton<MediaBarRepository>(repo);
     final state = await repo.loadItems();
-    return (state as MediaBarReady).items;
+    if (state is MediaBarReady) return state.items;
+    if (allowEmpty && state is MediaBarError) return const [];
+    throw StateError('Expected media bar items, received $state');
   }
 
   test('External source returns only configured external list items', () async {
@@ -309,8 +312,23 @@ void main() {
     expect(slides.map((s) => s.itemId), ['own0']);
   });
 
-  test('falls back to the libraries when the lists come back empty', () async {
-    final slides = await load(lists: {'imdb_top_250_movies': const []});
+  test(
+    'does not fall back to libraries when only selected lists are empty',
+    () async {
+      final slides = await load(
+        lists: {'imdb_top_250_movies': const []},
+        allowEmpty: true,
+      );
+
+      expect(slides, isEmpty);
+    },
+  );
+
+  test('uses selected libraries when external lists are empty', () async {
+    final slides = await load(
+      libraryIds: 'lib',
+      lists: {'imdb_top_250_movies': const []},
+    );
 
     expect(slides, isNotEmpty);
     expect(slides.every((s) => !s.isExternal), isTrue);

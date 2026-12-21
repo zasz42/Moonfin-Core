@@ -814,12 +814,8 @@ class HomeRowListState extends State<HomeRowList>
     implements AudioOwnable {
   static const double _kHomeRowLabelInset = 16.0;
   static const double _kHomeRowTrailingInset = 20.0;
-  static const double _focusedRowExtraSpacing = 20.0;
   // Keep the banner visible while focus is on the first two home rows.
   static const int _bannerScrollStartRowIndex = 2;
-  static const Duration _focusedRowSpacingDuration = Duration(
-    milliseconds: 200,
-  );
   final _scrollController = WheelScrollController();
   final _mediaBarFocusNode = FocusNode(debugLabel: 'home_media_bar_focus');
   // Holds focus while Back scrolls up to a top row that isn't built yet.
@@ -1606,19 +1602,9 @@ class HomeRowListState extends State<HomeRowList>
     if (includeMediaBar) {
       currentTop += _mediaBarExtent();
     }
-    final focusedRowSpacing =
-        PlatformDetection.isTV &&
-            !fullScreenRows &&
-            !_rowShowsBand(_activeFocusedRowIndex)
-        ? _focusedRowExtraSpacing * 2
-        : 0.0;
-
     for (var i = 0; i < rowExtents.length; i++) {
       rowTopOffsets.add(currentTop);
       currentTop += rowExtents[i];
-      if (i == _activeFocusedRowIndex) {
-        currentTop += focusedRowSpacing;
-      }
     }
 
     _invalidateRowTargetOffsetCache();
@@ -5898,37 +5884,13 @@ class HomeRowListState extends State<HomeRowList>
                     );
                     final itemWidget = Padding(
                       padding: EdgeInsets.only(left: rowLeftInset),
-                      child: ValueListenableBuilder<int?>(
-                        valueListenable: _activeFocusedRowNotifier,
-                        builder: (context, activeRowIndex, _) {
-                          return AnimatedPadding(
-                            duration: PlatformDetection.isTV
-                                ? Duration.zero
-                                : _focusedRowSpacingDuration,
-                            curve: Curves.easeOut,
-                            padding: EdgeInsets.symmetric(
-                              vertical:
-                                  (PlatformDetection.isTV &&
-                                      !fullScreenRows &&
-                                      !_rowShowsBand(rowIndex) &&
-                                      rowIndex == activeRowIndex)
-                                  ? _focusedRowExtraSpacing
-                                  : 0,
-                            ),
-                            // The focused row's spacing goes around its
-                            // pinned height, so the rows below move away as
-                            // the row offsets expect instead of its content
-                            // sliding into the next row.
-                            child:
-                                lockRowHeight && !PlatformDetection.useMobileUi
-                                ? SizedBox(
-                                    height: rowExtents[rowIndex],
-                                    child: shiftedRow,
-                                  )
-                                : shiftedRow,
-                          );
-                        },
-                      ),
+                      child:
+                          lockRowHeight && !PlatformDetection.useMobileUi
+                          ? SizedBox(
+                              height: rowExtents[rowIndex],
+                              child: shiftedRow,
+                            )
+                          : shiftedRow,
                     );
                     if (lockRowHeight && PlatformDetection.useMobileUi) {
                       // The rows below slide with a card a tap grows.

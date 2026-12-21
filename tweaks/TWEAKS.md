@@ -37,7 +37,7 @@ The beta-only source changes are accounted for below under MF-01 through MF-05 a
 - The rail reads from the existing `CalendarRepository`; it does not own calendar models or services. Each card shows the title and a release label: `today`, a relative day count through seven days, or month/day beyond seven days. It does not show season/episode detail.
 - Compact banner uses backdrop artwork rather than a title-bearing banner image, with title/logo content overlaid separately near the lower-left. Slide rotation remains part of the existing media bar.
 - With the left sidebar/navbar position selected, the clock is placed at the upper-right of the compact banner only when the clock behavior is `always` or `inMenus`. The display uses the existing 12/24-hour preference. This is conditional; it is not always shown.
-- Media Bar Source includes `External`. Selecting it returns only configured external-list items; it does not fall back to library items when those lists are empty (the repository reports an empty-source error).
+- Media Bar Source includes `External`. Selecting it returns only configured external-list items; it does not fall back to library items when those lists are empty (the repository reports an empty-source error). Independently, when external lists are selected and both Media Bar Source Libraries and Collections selections are empty, those external lists are the exclusive source: an empty/unavailable list result remains empty and must never fall back to all server libraries. If one or more library or collection sources are explicitly selected, normal mixed-source behavior remains available.
 - Better Posters may supply external art for Upcoming Releases when MF-05 is enabled; server poster art remains the fallback.
 
 ### Primary files
@@ -46,10 +46,10 @@ The beta-only source changes are accounted for below under MF-01 through MF-05 a
 - `lib/ui/widgets/mediabar/upcoming_releases_rail.dart` — passive eight-card calendar rail and release labels.
 - `lib/ui/screens/home/home_screen.dart` — media-bar slot sizing and Home integration.
 - `lib/ui/screens/settings/media_bar_settings_screen.dart` — compact banner/rail settings and External source option.
-- `lib/data/repositories/media_bar_repository.dart` — External-only source selection.
+- `lib/data/repositories/media_bar_repository.dart` — External-only source selection and no-library-fallback behavior when external lists are the only selected sources.
 - `lib/preference/user_preferences.dart` — compact preferences and synced keys.
 - `lib/l10n/app_en.arb`, `lib/l10n/app_localizations*.dart` — localized settings labels.
-- `test/ui/widgets/mediabar/banner_media_bar_test.dart`, `test/data/repositories/media_bar_external_lists_test.dart` — layout and source regression coverage.
+- `test/ui/widgets/mediabar/banner_media_bar_test.dart`, `test/data/repositories/media_bar_external_lists_test.dart` — layout and source regression coverage, including empty external-only selections.
 
 ### Removal procedure
 
@@ -70,16 +70,16 @@ The beta-only source changes are accounted for below under MF-01 through MF-05 a
 ### Current implementation
 
 - `compactClassicHomeRowEnabled` defaults to `false`. The setting is shown for Classic (v1) home rows and is intended for TV Classic row spacing; Modern and Carousel layouts retain their own geometry.
-- Compact Classic mode tightens vertical row spacing. Classic rows also retain a minimum 4px top headroom for the focus border when Modern spacing is not in use; dynamic headroom is added when card-focus expansion is enabled. The spacing/geometry branches live in `home_screen.dart` and `home_row_spacing.dart`.
+- Compact Classic mode tightens the baseline vertical row spacing. Classic rows also retain a minimum 4px top headroom for the focus border when Modern spacing is not in use; dynamic headroom is added when card-focus expansion is enabled. The spacing/geometry branches live in `home_screen.dart` and `home_row_spacing.dart`.
 - Separately from the Compact Classic preference, Banner media-bar mode holds the page at the top while focus moves through the first two home rows (row indices 0 and 1). Normal focus-band scrolling begins when focus reaches the third home row (index 2). This guard is keyed to Banner mode, not to `compactClassicHomeRowEnabled` or `compactBannerEnabled`.
-- On TV platforms, the focused-row vertical breathing room remains, but its `AnimatedPadding` duration is zero. The row therefore reaches its expanded spacing immediately instead of animating when focus moves from the media bar into the home rows. Non-TV behavior retains the 200ms transition. This is independent of card focus scaling and the Compact Classic preference.
+- Focused-row extra vertical spacing has been removed entirely. Moving focus from the media bar to any Home row does not add or animate row padding, and the row-offset/scroll-target calculation no longer inserts focus-dependent spacing. Baseline row spacing, Compact Classic spacing and card-focus scaling remain separate behaviors.
 - Compact Banner's media-bar slot height is documented under MF-01; do not duplicate or remove that sizing as part of the Classic row setting.
 - Server-backed Home backdrop requests allow up to 3840px, and `HomeBackdrop` decodes up to the rendered physical-pixel width, capped at 3840px. Blurred backdrops retain the same decode scale rather than applying an additional 0.3 downscale.
 - TMDB/Seerr Home backdrops use TMDB's `original` image path. The earlier `w1920` path was not a supported TMDB size variant and did not reliably improve image quality. Poster artwork continues to use its smaller poster-specific size. Source-native resolution still limits the actual pixels available; this does not upscale an image beyond its source.
 
 ### Primary files
 
-- `lib/ui/screens/home/home_screen.dart` — Classic row geometry, focus hold, TV row-spacing transition and Home backdrop URL selection.
+- `lib/ui/screens/home/home_screen.dart` — Classic row geometry, focus hold, removal of focus-dependent row spacing and Home backdrop URL selection.
 - `lib/ui/widgets/home_row_spacing.dart` — row-spacing calculations.
 - `lib/ui/screens/home/home_row_card_image.dart` — TMDB original-size backdrop URL helper.
 - `lib/ui/screens/home/home_backdrop.dart` — physical-pixel decode ceiling and blur decode scale.
@@ -93,7 +93,7 @@ The beta-only source changes are accounted for below under MF-01 through MF-05 a
 1. In `home_screen.dart` and `home_row_spacing.dart`, remove only `compactClassicHomeRowEnabled` conditionals, compact-only geometry and focus-ring clearance. Restore baseline Classic spacing without changing Modern or Carousel behavior.
 2. Remove the Compact Classic setting tile from `home_screen_category_screen.dart` and its preference/sync key from `user_preferences.dart`.
 3. The first-two-row Banner focus hold is a separate behavior in `home_screen.dart`: remove `_bannerScrollStartRowIndex`, `_bannerKeepsPositionAt`, and the corresponding guards in initial focus restoration, adjacent-row navigation, return realignment and full-screen row snapping only if that behavior is intentionally being reverted. Do not tie its removal to the Compact Classic setting.
-4. The TV-only instant focused-row spacing is separate from card scaling: restore `_focusedRowSpacingDuration` as the `AnimatedPadding` duration only if the row expansion animation is intentionally being brought back.
+4. Focus-dependent row spacing is intentionally absent. Do not reintroduce active-row padding or focused-row offsets when modifying focus navigation; card-focus scaling is separate.
 5. If reverting the backdrop improvement, restore the previous request/decode ceilings consistently in `home_screen.dart`, `home_row_card_image.dart`, `home_backdrop.dart` and `background_service.dart`; update the backdrop tests. Do not change unrelated backdrop selection/fallback behavior.
 
 **Do not remove:** baseline row spacing preferences, Modern/Carousel geometry, general focus navigation, or unrelated backdrop providers.
@@ -241,8 +241,9 @@ Do not copy old MF-06/MF-07 implementation blocks from historical backups into b
 ## Validation and known limits
 
 - The historical validation snapshot at revision `aeff07d36de895afcaee25a60125f8ba48476ffa` reported 7,420 passing tests and a full analyzer run with 0 errors but 431 warning/info diagnostics. This is a historical snapshot, not validation of the current audited revision.
-- For the 2026-12-21 MF-02 follow-up, `dart format` and `git diff --check` passed after restoring the instant TV row-spacing transition and correcting backdrop source/decode sizing. Focused Dart analysis completed with 0 errors and 0 warnings (four informational diagnostics, including existing Flutter import/deprecation notices). The focused Flutter tests could not start because `pdfium_dart` requires a native C compiler that is not configured on the Linux host.
-- Physical TV validation of first-two-row focus hold, instant row-spacing transition and Better Posters Home-row behavior remains outstanding.
+- For the 2026-12-21 MF-02 follow-up, `dart format` and `git diff --check` passed after removing focused-row spacing and correcting backdrop source/decode sizing. Focused Dart analysis completed with 0 errors and 0 warnings (two informational diagnostics, including existing Flutter import/deprecation notices). The focused Flutter tests could not start because `pdfium_dart` requires a native C compiler that is not configured on the Linux host.
+- The 2026-12-21 follow-up adds repository regression coverage for empty external-only selections and explicitly selected-library fallback. The focused Flutter test command was blocked before test execution by the missing native C compiler noted above.
+- Physical TV validation of first-two-row focus hold, no focus-dependent row spacing and Better Posters Home-row behavior remains outstanding.
 - MF-04 GitHub Actions and a signed macOS/Xcode tvOS archive remain unverified.
 - This documentation audit did not modify application code or rerun the full test suite.
 
