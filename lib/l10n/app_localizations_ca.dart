@@ -1947,6 +1947,12 @@ class AppLocalizationsCa extends AppLocalizations {
   String get downloadUnwatchedMovies => 'Totes les pel·lícules no vistes';
 
   @override
+  String get downloadAllItems => 'All items';
+
+  @override
+  String get downloadUnwatchedItems => 'All unwatched items';
+
+  @override
   String get downloadScopeLoading => 'S\'estan carregant els elements...';
 
   @override
@@ -2330,6 +2336,12 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get unknown => 'Desconegut';
+
+  @override
+  String get unknownSize => 'Mida desconeguda';
+
+  @override
+  String get unknownCodec => 'Còdec desconegut';
 
   @override
   String get playbackInformation => 'Informació de reproducció';
@@ -5082,7 +5094,7 @@ class AppLocalizationsCa extends AppLocalizations {
   String get showDownloadsButton => 'Mostra el botó de baixades';
 
   @override
-  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+  String get showLibrariesInButton => 'Mostra el botó de biblioteques';
 
   @override
   String get showLibrariesIndividually => 'Mostra les biblioteques per separat';
@@ -5391,12 +5403,6 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get seconds => 'segons';
-
-  @override
-  String get compactBannerEnabled => 'Compact Banner';
-
-  @override
-  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
 
   @override
   String get mediaBarMode => 'Estil de barra multimèdia';
@@ -13084,9 +13090,6 @@ class AppLocalizationsCa extends AppLocalizations {
   String get settingsSkip => 'Saltar';
 
   @override
-  String get settingsDelayedSkip => 'Delayed Skip';
-
-  @override
   String get settingsDoNothing => 'No fer res';
 
   @override
@@ -16498,6 +16501,16 @@ class AppLocalizationsCa extends AppLocalizations {
       'Opcions d\'ordenació de la llista de reproducció';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Ordre: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filtre: $filter';
+  }
+
+  @override
   String get resetSort => 'Restableix l\'ordenació';
 
   @override
@@ -17109,16 +17122,6 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'Forma part de';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'T$season · E$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · E$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17908,6 +17911,22 @@ class AppLocalizationsCa extends AppLocalizations {
       'Encaminament del reproductor, reproductors externs i mpv';
 
   @override
+  String get advancedPlaybackOpenInExternalPlayer =>
+      'Obre al reproductor extern';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Flux de transcodificació: qualitat alta (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Flux de transcodificació: qualitat mitjana (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Flux de transcodificació: qualitat baixa (480p)';
+
+  @override
   String get settingsAccountSubtitle =>
       'Inici de sessió, codi PIN, mode infantil, controls parentals i sincronització de la configuració';
 
@@ -18475,10 +18494,6 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUi => 'Reproductor de vídeo';
-
-  @override
-  String get settingsApplePlayerUiDescription =>
-      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => 'Estàndard';
@@ -20691,41 +20706,6 @@ class AppLocalizationsCa extends AppLocalizations {
       'El servidor encara està sincronitzant. La nova temporització es mostrarà la pròxima vegada que es carreguin els subtítols.';
 
   @override
-  String get unknownSize => 'Mida desconeguda';
-
-  @override
-  String get unknownCodec => 'Còdec desconegut';
-
-  @override
-  String get showLibrariesInButton => 'Mostra el botó de biblioteques';
-
-  @override
-  String playlistSortPill(String sort) {
-    return 'Ordre: $sort';
-  }
-
-  @override
-  String playlistFilterPill(String filter) {
-    return 'Filtre: $filter';
-  }
-
-  @override
-  String get advancedPlaybackOpenInExternalPlayer =>
-      'Obre al reproductor extern';
-
-  @override
-  String get advancedPlaybackTranscodeHigh =>
-      'Flux de transcodificació: qualitat alta (1080p)';
-
-  @override
-  String get advancedPlaybackTranscodeMedium =>
-      'Flux de transcodificació: qualitat mitjana (720p)';
-
-  @override
-  String get advancedPlaybackTranscodeLow =>
-      'Flux de transcodificació: qualitat baixa (480p)';
-
-  @override
   String get favoriteMoviesRow => 'Pel·lícules preferides';
 
   @override
@@ -20748,4 +20728,30 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get favoriteSongsRow => 'Cançons preferides';
+
+  @override
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+
+  @override
+  String get compactBannerEnabled => 'Compact Banner';
+
+  @override
+  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
+
+  @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
+  String marqueeSeasonEpisode(int season, int episode) {
+    return 'T$season · E$episode';
+  }
+
+  @override
+  String marqueeSeasonEpisodeRange(int season, int first, int last) {
+    return 'S$season · E$first-$last';
+  }
+
+  @override
+  String get settingsApplePlayerUiDescription =>
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 }

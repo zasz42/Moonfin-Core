@@ -3436,6 +3436,18 @@ abstract class AppLocalizations {
   /// **'All unwatched movies'**
   String get downloadUnwatchedMovies;
 
+  /// Download scope option: everything in a collection that mixes movies, episodes or other kinds
+  ///
+  /// In en, this message translates to:
+  /// **'All items'**
+  String get downloadAllItems;
+
+  /// Download scope option: only the items of a mixed collection not yet marked as watched
+  ///
+  /// In en, this message translates to:
+  /// **'All unwatched items'**
+  String get downloadUnwatchedItems;
+
   /// Subtitle shown in the download scope sheet while the item list is being fetched
   ///
   /// In en, this message translates to:
@@ -4011,6 +4023,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown'**
   String get unknown;
+
+  /// File size on a details page's file information when the server reported none
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Size'**
+  String get unknownSize;
+
+  /// Video codec on a details page's file information when the server reported none
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Codec'**
+  String get unknownCodec;
 
   /// Title for stream info sheet
   ///
@@ -8863,8 +8887,8 @@ abstract class AppLocalizations {
   /// Setting for showing libraries in toolbar
   ///
   /// In en, this message translates to:
-  /// **'Show Libraries in Toolbar'**
-  String get showLibrariesInToolbar;
+  /// **'Show Libraries Button'**
+  String get showLibrariesInButton;
 
   /// Setting that puts each library in the navigation bar as its own button instead of grouping them under the Libraries menu
   ///
@@ -9381,18 +9405,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'seconds'**
   String get seconds;
-
-  /// Use the compact 16:9 banner layout on TV.
-  ///
-  /// In en, this message translates to:
-  /// **'Compact Banner'**
-  String get compactBannerEnabled;
-
-  /// Show Radarr and Sonarr upcoming releases beside the compact banner.
-  ///
-  /// In en, this message translates to:
-  /// **'Upcoming Releases Rail'**
-  String get compactBannerUpcomingReleases;
 
   /// Setting for choosing media bar style
   ///
@@ -22468,12 +22480,6 @@ abstract class AppLocalizations {
   /// **'Skip'**
   String get settingsSkip;
 
-  /// Playback segment action that automatically skips after a 10-second delay
-  ///
-  /// In en, this message translates to:
-  /// **'Delayed Skip'**
-  String get settingsDelayedSkip;
-
   /// No description provided for @settingsDoNothing.
   ///
   /// In en, this message translates to:
@@ -28090,6 +28096,18 @@ abstract class AppLocalizations {
   /// **'Playlist Sort Options'**
   String get playlistSortOptions;
 
+  /// Button above a playlist's entries showing the order they're in. {sort} is the order, such as Date Added
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {sort}'**
+  String playlistSortPill(String sort);
+
+  /// Button above a playlist's entries showing what's filtered. {filter} is the summary, such as All or Unplayed
+  ///
+  /// In en, this message translates to:
+  /// **'Filter: {filter}'**
+  String playlistFilterPill(String filter);
+
   /// No description provided for @resetSort.
   ///
   /// In en, this message translates to:
@@ -29211,18 +29229,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Part of'**
   String get marqueePartOf;
-
-  /// Short season and episode number on the Marquee details page, on the Play ticket and under the logo, like S2 · E3
-  ///
-  /// In en, this message translates to:
-  /// **'S{season} · E{episode}'**
-  String marqueeSeasonEpisode(int season, int episode);
-
-  /// Short season and episode number for one file holding several episodes, on the Marquee details page, like S2 · E3-4
-  ///
-  /// In en, this message translates to:
-  /// **'S{season} · E{first}-{last}'**
-  String marqueeSeasonEpisodeRange(int season, int first, int last);
 
   /// Short episode number before an episode's name in the Marquee phone episode list, like E4
   ///
@@ -30404,6 +30410,30 @@ abstract class AppLocalizations {
   /// **'Player routing, external players, and mpv'**
   String get advancedPlaybackSubtitle;
 
+  /// Option in the Advanced Playback menu a long press on Play opens, which hands the title to the external player app
+  ///
+  /// In en, this message translates to:
+  /// **'Open in External Player'**
+  String get advancedPlaybackOpenInExternalPlayer;
+
+  /// Option in the Advanced Playback menu a long press on Play opens, which plays a 1080p transcode
+  ///
+  /// In en, this message translates to:
+  /// **'Transcode Stream: High Quality (1080p)'**
+  String get advancedPlaybackTranscodeHigh;
+
+  /// Option in the Advanced Playback menu a long press on Play opens, which plays a 720p transcode
+  ///
+  /// In en, this message translates to:
+  /// **'Transcode Stream: Medium Quality (720p)'**
+  String get advancedPlaybackTranscodeMedium;
+
+  /// Option in the Advanced Playback menu a long press on Play opens, which plays a 480p transcode
+  ///
+  /// In en, this message translates to:
+  /// **'Transcode Stream: Low Quality (480p)'**
+  String get advancedPlaybackTranscodeLow;
+
   /// Subtitle for the Account settings root entry
   ///
   /// In en, this message translates to:
@@ -31319,12 +31349,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Video player'**
   String get settingsApplePlayerUi;
-
-  /// Settings description for the video player choice, listing what the native Apple style player lacks
-  ///
-  /// In en, this message translates to:
-  /// **'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV'**
-  String get settingsApplePlayerUiDescription;
 
   /// Option for the regular Moonfin video player that every platform has
   ///
@@ -34844,60 +34868,6 @@ abstract class AppLocalizations {
   /// **'The server is still syncing. The new timing shows the next time the subtitles load.'**
   String get subtitleSyncStillRunning;
 
-  /// File size on a details page's file information when the server reported none
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown Size'**
-  String get unknownSize;
-
-  /// Video codec on a details page's file information when the server reported none
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown Codec'**
-  String get unknownCodec;
-
-  /// Setting for showing libraries in toolbar
-  ///
-  /// In en, this message translates to:
-  /// **'Show Libraries Button'**
-  String get showLibrariesInButton;
-
-  /// Button above a playlist's entries showing the order they're in. {sort} is the order, such as Date Added
-  ///
-  /// In en, this message translates to:
-  /// **'Sort: {sort}'**
-  String playlistSortPill(String sort);
-
-  /// Button above a playlist's entries showing what's filtered. {filter} is the summary, such as All or Unplayed
-  ///
-  /// In en, this message translates to:
-  /// **'Filter: {filter}'**
-  String playlistFilterPill(String filter);
-
-  /// Option in the Advanced Playback menu a long press on Play opens, which hands the title to the external player app
-  ///
-  /// In en, this message translates to:
-  /// **'Open in External Player'**
-  String get advancedPlaybackOpenInExternalPlayer;
-
-  /// Option in the Advanced Playback menu a long press on Play opens, which plays a 1080p transcode
-  ///
-  /// In en, this message translates to:
-  /// **'Transcode Stream: High Quality (1080p)'**
-  String get advancedPlaybackTranscodeHigh;
-
-  /// Option in the Advanced Playback menu a long press on Play opens, which plays a 720p transcode
-  ///
-  /// In en, this message translates to:
-  /// **'Transcode Stream: Medium Quality (720p)'**
-  String get advancedPlaybackTranscodeMedium;
-
-  /// Option in the Advanced Playback menu a long press on Play opens, which plays a 480p transcode
-  ///
-  /// In en, this message translates to:
-  /// **'Transcode Stream: Low Quality (480p)'**
-  String get advancedPlaybackTranscodeLow;
-
   /// Title of the home screen row with favorite movies
   ///
   /// In en, this message translates to:
@@ -34945,6 +34915,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Favorite Songs'**
   String get favoriteSongsRow;
+
+  /// Setting for showing libraries in toolbar
+  ///
+  /// In en, this message translates to:
+  /// **'Show Libraries in Toolbar'**
+  String get showLibrariesInToolbar;
+
+  /// Use the compact 16:9 banner layout on TV.
+  ///
+  /// In en, this message translates to:
+  /// **'Compact Banner'**
+  String get compactBannerEnabled;
+
+  /// Show Radarr and Sonarr upcoming releases beside the compact banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming Releases Rail'**
+  String get compactBannerUpcomingReleases;
+
+  /// Playback segment action that automatically skips after a 10-second delay
+  ///
+  /// In en, this message translates to:
+  /// **'Delayed Skip'**
+  String get settingsDelayedSkip;
+
+  /// Short season and episode number on the Marquee details page, on the Play ticket and under the logo, like S2 · E3
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} · E{episode}'**
+  String marqueeSeasonEpisode(int season, int episode);
+
+  /// Short season and episode number for one file holding several episodes, on the Marquee details page, like S2 · E3-4
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} · E{first}-{last}'**
+  String marqueeSeasonEpisodeRange(int season, int first, int last);
+
+  /// Settings description for the video player choice, listing what the native Apple style player lacks
+  ///
+  /// In en, this message translates to:
+  /// **'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV'**
+  String get settingsApplePlayerUiDescription;
 }
 
 class _AppLocalizationsDelegate

@@ -253,3 +253,11 @@ Do not copy old MF-06/MF-07 implementation blocks from historical backups into b
 - Keep implementation notes, removal scope and shared-file cautions together here. Do not create a second removal-guide document.
 - Update the audited revision/date after each completed source audit. Record device/CI validation separately from local static checks.
 - Treat `beta.2` source as authoritative; historical backups are reference-only.
+
+## Upstream sync — 2026-12-25
+
+- Merged the newer `origin/main` into `beta.2`; this is a one-way merge. No beta.2 changes are merged into `main`.
+- Upstream brings the Flutter 3.50.4 / tvOS fork `v3.50.4-tvos.1.14.0` toolchain pins and the tvOS CI preparation step now explicitly compiles with `--dart-define=MOONFIN_TVOS=true`. Keep this define in ARM64 tvOS release builds; it is required for the tvOS-specific Dart modules and asset bundle.
+- Preserved beta.2's first-two-row Banner focus hold, compact Banner slot sizing, MDBList rank ordering and the removal of focused-row extra spacing. The Home screen merge also retains upstream RTL row insets and layout handling.
+- Combined the Home row item field request so both upstream `Path` and beta.2 `ProviderIds` are retained; MediaCard now uses upstream bidi-aware title rendering without removing beta.2 marquee behavior.
+- English localization source is the union of beta.2-only strings and upstream additions; generated localization APIs were regenerated from that merged ARB source.

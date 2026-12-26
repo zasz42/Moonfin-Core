@@ -1890,6 +1890,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadUnwatchedMovies => '全部未观看电影';
 
   @override
+  String get downloadAllItems => 'All items';
+
+  @override
+  String get downloadUnwatchedItems => 'All unwatched items';
+
+  @override
   String get downloadScopeLoading => '正在加载项目…';
 
   @override
@@ -2268,6 +2274,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get unknown => '未知';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
 
   @override
   String get playbackInformation => '播放信息';
@@ -4883,7 +4895,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get showDownloadsButton => '显示下载按钮';
 
   @override
-  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+  String get showLibrariesInButton => '在工具栏中显示媒体库';
 
   @override
   String get showLibrariesIndividually => '单独显示媒体库';
@@ -5181,12 +5193,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get seconds => '秒';
-
-  @override
-  String get compactBannerEnabled => 'Compact Banner';
-
-  @override
-  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
 
   @override
   String get mediaBarMode => '媒体栏风格';
@@ -12353,9 +12359,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSkip => '跳过';
 
   @override
-  String get settingsDelayedSkip => 'Delayed Skip';
-
-  @override
   String get settingsDoNothing => '什么都不做';
 
   @override
@@ -15546,6 +15549,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get playlistSortOptions => '播放列表排序选项';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
   String get resetSort => '重置排序';
 
   @override
@@ -16125,16 +16138,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'Part of';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'S$season · E$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · E$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -16868,6 +16871,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get advancedPlaybackSubtitle => '播放器路由、外部播放器和 mpv';
 
   @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
   String get settingsAccountSubtitle => '登录、PIN 码、儿童模式、家长控制和设置同步';
 
   @override
@@ -17396,10 +17414,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUi => '视频播放器';
-
-  @override
-  String get settingsApplePlayerUiDescription =>
-      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => '标准';
@@ -19500,40 +19514,6 @@ class AppLocalizationsZh extends AppLocalizations {
       'The server is still syncing. The new timing shows the next time the subtitles load.';
 
   @override
-  String get unknownSize => 'Unknown Size';
-
-  @override
-  String get unknownCodec => 'Unknown Codec';
-
-  @override
-  String get showLibrariesInButton => '在工具栏中显示媒体库';
-
-  @override
-  String playlistSortPill(String sort) {
-    return 'Sort: $sort';
-  }
-
-  @override
-  String playlistFilterPill(String filter) {
-    return 'Filter: $filter';
-  }
-
-  @override
-  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
-
-  @override
-  String get advancedPlaybackTranscodeHigh =>
-      'Transcode Stream: High Quality (1080p)';
-
-  @override
-  String get advancedPlaybackTranscodeMedium =>
-      'Transcode Stream: Medium Quality (720p)';
-
-  @override
-  String get advancedPlaybackTranscodeLow =>
-      'Transcode Stream: Low Quality (480p)';
-
-  @override
   String get favoriteMoviesRow => 'Favorite Movies';
 
   @override
@@ -19556,6 +19536,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get favoriteSongsRow => 'Favorite Songs';
+
+  @override
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+
+  @override
+  String get compactBannerEnabled => 'Compact Banner';
+
+  @override
+  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
+
+  @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
+  String marqueeSeasonEpisode(int season, int episode) {
+    return 'S$season · E$episode';
+  }
+
+  @override
+  String marqueeSeasonEpisodeRange(int season, int first, int last) {
+    return 'S$season · E$first-$last';
+  }
+
+  @override
+  String get settingsApplePlayerUiDescription =>
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -22541,6 +22547,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get showFavoritesButton => '顯示收藏夾按鈕';
+
+  @override
+  String get showLibrariesInButton => '在工具列中顯示庫';
 
   @override
   String get navbarAlwaysExpanded => '一律展開導覽列標籤';
@@ -28959,7 +28968,4 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get readerFontBook => '書籍';
-
-  @override
-  String get showLibrariesInButton => '在工具列中顯示庫';
 }

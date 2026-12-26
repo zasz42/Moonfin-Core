@@ -9,6 +9,7 @@ import 'package:server_silo/server_silo.dart';
 
 import '../../auth/repositories/server_repository.dart';
 import '../../auth/services/silo_token_storage.dart';
+import '../../l10n/app_localizations.dart';
 import '../../l10n/current_app_localizations.dart';
 import '../../preference/detail_section_layout.dart';
 import '../../preference/preference_constants.dart';
@@ -35,6 +36,7 @@ import '../services/user_data_sync.dart';
 import '../services/seerr/seerr_api_models.dart';
 import 'seerr_media_detail_view_model.dart';
 import 'book_browse_view_model.dart';
+import '../utils/split_audiobooks.dart';
 import '../models/upcoming_episode_info.dart';
 import '../services/upcoming_episode_service.dart';
 
@@ -313,6 +315,20 @@ List<AggregatedItem> mergeRecommendations(
       if (seen.add(item.id)) item,
   ].take(limit).toList();
 }
+
+/// An author's page holds audiobooks where an artist's holds albums.
+bool areAudiobooks(List<AggregatedItem> albums) =>
+    albums.isNotEmpty && albums.every((a) => a.type == 'AudioBook');
+
+/// "Audiobooks" for an author, "Albums" for an artist.
+String artistAlbumsTitle(AppLocalizations l10n, List<AggregatedItem> albums) =>
+    areAudiobooks(albums) ? l10n.audiobooks : l10n.albums;
+
+/// "3 books" for an author, "3 albums" for an artist.
+String artistAlbumsCount(AppLocalizations l10n, List<AggregatedItem> albums) =>
+    areAudiobooks(albums)
+    ? l10n.bookSeriesItemCount(albums.length)
+    : l10n.spotlightAlbumsCount(albums.length);
 
 class ItemDetailViewModel extends ChangeNotifier {
   static const _episodeOverviewFields = 'Overview,RunTimeTicks,UserData';
@@ -673,7 +689,8 @@ class ItemDetailViewModel extends ChangeNotifier {
   bool get supportsNumericUserRatings =>
       _client.userLibraryApi.supportsNumericUserRatings;
 
-  bool get supportsPersonalRating => _client.features.supportsPersonalRatings;
+  bool get supportsPersonalRating =>
+      _client.features.supportsPersonalRatingFor(_item?.type);
 
   bool get supportsFractionalRatings =>
       _client.features.supportsFractionalRatings;
@@ -698,10 +715,12 @@ class ItemDetailViewModel extends ChangeNotifier {
 
   /// Whether this collection's cards offer "Remove from collection". A
   /// server can limit editing to some collections (Silo: the profile's own
-  /// manual ones). Otherwise any collection page offers it.
+  /// manual ones), and a smart collection fills itself from its filters.
+  /// Otherwise any collection page offers it.
   bool get canRemoveFromCollection {
     final collection = _item;
     if (collection == null || collection.type != 'BoxSet') return false;
+    if (collection.rawData['IsSmart'] == true) return false;
     final api = _client.itemsApi;
     return api is! EditableCollectionsApi ||
         (api as EditableCollectionsApi).canEditCollection(collection.rawData);
@@ -1866,14 +1885,15 @@ class ItemDetailViewModel extends ChangeNotifier {
     try {
       final data = await _client.itemsApi.getItems(
         artistIds: [itemId],
-        includeItemTypes: ['MusicAlbum'],
+        // An author's audiobooks are filed under an artist too.
+        includeItemTypes: ['MusicAlbum', 'AudioBook'],
         sortBy: 'ProductionYear,SortName',
         sortOrder: 'Descending',
         recursive: true,
-        fields: 'PrimaryImageAspectRatio,BasicSyncInfo',
+        fields: 'PrimaryImageAspectRatio,BasicSyncInfo,Path',
       );
       final items = (data['Items'] as List?) ?? [];
-      _albums = _mapItems(items);
+      _albums = oneCardPerBook(_mapItems(items));
       notifyListeners();
     } catch (_) {}
   }
@@ -1885,7 +1905,7 @@ class ItemDetailViewModel extends ChangeNotifier {
           : artistId != null
           ? await _client.itemsApi.getItems(
               artistIds: [artistId],
-              includeItemTypes: ['Audio'],
+              includeItemTypes: ['Audio', 'AudioBook'],
               sortBy: 'Album,ParentIndexNumber,IndexNumber,SortName',
               recursive: true,
               fields: 'PrimaryImageAspectRatio,BasicSyncInfo',
@@ -2850,8 +2870,9 @@ class ItemDetailViewModel extends ChangeNotifier {
     if (collections == null) return null;
     return {
       for (final collection in collections)
-        if (collection['Id']?.toString() case final id? when id.isNotEmpty)
-          id: (name: collection['Name']?.toString() ?? '', rawData: collection),
+        if (collection['IsSmart'] != true)
+          if (collection['Id']?.toString() case final id? when id.isNotEmpty)
+            id: (name: collection['Name']?.toString() ?? '', rawData: collection),
     };
   }
 
@@ -2862,7 +2883,7 @@ class ItemDetailViewModel extends ChangeNotifier {
     final ancestors = await _client.itemsApi.getAncestors(itemId);
     if (!_isParentCollectionsLoadCurrent(load)) return null;
     for (final ancestor in ancestors) {
-      if (ancestor['Type'] == 'BoxSet') {
+      if (ancestor['Type'] == 'BoxSet' && ancestor['IsSmart'] != true) {
         final boxSetId = ancestor['Id']?.toString();
         final name = ancestor['Name']?.toString();
         if (boxSetId != null && boxSetId.isNotEmpty && name != null) {
@@ -2926,6 +2947,7 @@ class ItemDetailViewModel extends ChangeNotifier {
         final candidates = <({String id, String name, Map<String, dynamic> rawData})>[];
         for (final raw in boxSets.whereType<Map>()) {
           final boxSet = raw.cast<String, dynamic>();
+          if (boxSet['IsSmart'] == true) continue;
           final boxSetId = boxSet['Id']?.toString();
           final boxSetName = boxSet['Name']?.toString();
           if (boxSetId == null || boxSetId.isEmpty || boxSetName == null) {

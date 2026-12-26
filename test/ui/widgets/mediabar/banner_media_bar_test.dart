@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:get_it/get_it.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin/data/models/calendar_entry.dart';
@@ -20,7 +20,9 @@ import 'package:moonfin/ui/widgets/bounded_network_image.dart';
 import 'package:moonfin/ui/widgets/mediabar/banner_media_bar.dart';
 import 'package:moonfin/ui/widgets/mediabar/upcoming_releases_rail.dart';
 import 'package:moonfin/ui/widgets/rating_display.dart';
+import 'package:moonfin/ui/widgets/top_toolbar.dart';
 import 'package:moonfin/util/platform_detection.dart';
+import 'package:playback_core/playback_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _ViewModel extends ChangeNotifier implements MediaBarViewModel {
@@ -71,11 +73,15 @@ void main() {
     await store.init();
     prefs = UserPreferences(store);
     await prefs.set(UserPreferences.mediaBarAutoAdvance, false);
+    // The top bar's height asks whether music is playing.
+    GetIt.instance.registerSingleton<PlaybackManager>(PlaybackManager());
   });
 
-  tearDown(
-    () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
-  );
+  tearDown(() async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
+    GetIt.instance<PlaybackManager>().dispose();
+    await GetIt.instance.reset();
+  });
 
   Future<void> pumpBar(WidgetTester tester, MediaBarSlideItem item) async {
     tester.view.physicalSize = const Size(1920, 1080);
@@ -198,6 +204,26 @@ void main() {
       expect(find.text('Release $i'), findsOneWidget);
     }
     expect(find.text('Release 8'), findsNothing);
+  });
+
+  // Issue #2941: the top bar is drawn over Home, so the banner starts below it.
+  testWidgets('the banner starts below the top bar on desktop', (tester) async {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
+    double frameTop() => tester.getTopLeft(find.byType(BannerFrame)).dy;
+
+    // A bottom navbar kept from the phone layout draws as the top bar here.
+    for (final position in [NavbarPosition.top, NavbarPosition.bottom]) {
+      await prefs.set(UserPreferences.navbarPosition, position);
+      await pumpBar(tester, withBanner);
+      expect(
+        frameTop(),
+        TopToolbar.heightFor(tester.element(find.byType(BannerMediaBar))),
+      );
+    }
+
+    await prefs.set(UserPreferences.navbarPosition, NavbarPosition.left);
+    await pumpBar(tester, withBanner);
+    expect(frameTop(), 0);
   });
 
   testWidgets('the backdrop decodes at the width the bar precaches it at', (

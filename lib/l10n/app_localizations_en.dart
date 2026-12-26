@@ -1929,6 +1929,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadUnwatchedMovies => 'All unwatched movies';
 
   @override
+  String get downloadAllItems => 'All items';
+
+  @override
+  String get downloadUnwatchedItems => 'All unwatched items';
+
+  @override
   String get downloadScopeLoading => 'Loading items...';
 
   @override
@@ -2308,6 +2314,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unknown => 'Unknown';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
 
   @override
   String get playbackInformation => 'Playback Information';
@@ -5013,7 +5025,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get showDownloadsButton => 'Show Downloads Button';
 
   @override
-  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+  String get showLibrariesInButton => 'Show Libraries Button';
 
   @override
   String get showLibrariesIndividually => 'Show Libraries Individually';
@@ -5316,12 +5328,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get seconds => 'seconds';
-
-  @override
-  String get compactBannerEnabled => 'Compact Banner';
-
-  @override
-  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
 
   @override
   String get mediaBarMode => 'Media Bar Style';
@@ -12784,9 +12790,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSkip => 'Skip';
 
   @override
-  String get settingsDelayedSkip => 'Delayed Skip';
-
-  @override
   String get settingsDoNothing => 'Do Nothing';
 
   @override
@@ -16141,6 +16144,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get playlistSortOptions => 'Playlist Sort Options';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
   String get resetSort => 'Reset Sort';
 
   @override
@@ -16744,16 +16757,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'Part of';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'S$season · E$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · E$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17523,6 +17526,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Player routing, external players, and mpv';
 
   @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
   String get settingsAccountSubtitle =>
       'Sign-in, PIN code, Kids Mode, parental controls, and settings sync';
 
@@ -18080,10 +18098,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUi => 'Video player';
-
-  @override
-  String get settingsApplePlayerUiDescription =>
-      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => 'Standard';
@@ -20260,40 +20274,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The server is still syncing. The new timing shows the next time the subtitles load.';
 
   @override
-  String get unknownSize => 'Unknown Size';
-
-  @override
-  String get unknownCodec => 'Unknown Codec';
-
-  @override
-  String get showLibrariesInButton => 'Show Libraries Button';
-
-  @override
-  String playlistSortPill(String sort) {
-    return 'Sort: $sort';
-  }
-
-  @override
-  String playlistFilterPill(String filter) {
-    return 'Filter: $filter';
-  }
-
-  @override
-  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
-
-  @override
-  String get advancedPlaybackTranscodeHigh =>
-      'Transcode Stream: High Quality (1080p)';
-
-  @override
-  String get advancedPlaybackTranscodeMedium =>
-      'Transcode Stream: Medium Quality (720p)';
-
-  @override
-  String get advancedPlaybackTranscodeLow =>
-      'Transcode Stream: Low Quality (480p)';
-
-  @override
   String get favoriteMoviesRow => 'Favorite Movies';
 
   @override
@@ -20316,6 +20296,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get favoriteSongsRow => 'Favorite Songs';
+
+  @override
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+
+  @override
+  String get compactBannerEnabled => 'Compact Banner';
+
+  @override
+  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
+
+  @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
+  String marqueeSeasonEpisode(int season, int episode) {
+    return 'S$season · E$episode';
+  }
+
+  @override
+  String marqueeSeasonEpisodeRange(int season, int first, int last) {
+    return 'S$season · E$first-$last';
+  }
+
+  @override
+  String get settingsApplePlayerUiDescription =>
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 }
 
 /// The translations for English, as used in the United Kingdom (`en_GB`).
@@ -20347,6 +20353,15 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   String get animeMarkerSubbedAndDubbed => 'Subbed/Dubbed';
 
   @override
+  String get animeMarkerSubbedShort => 'Sub';
+
+  @override
+  String get animeMarkerDubbedShort => 'Dub';
+
+  @override
+  String get animeMarkerSubbedAndDubbedShort => 'Sub/Dub';
+
+  @override
   String get animeMarkerPending => 'Pending';
 
   @override
@@ -20360,6 +20375,9 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get signIn => 'Sign In';
+
+  @override
+  String get signingIn => 'Signing in...';
 
   @override
   String get empty => 'Empty';
@@ -20384,6 +20402,14 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
   @override
   String get quickConnectInstruction =>
       'Enter this code on your server\'s web dashboard:';
+
+  @override
+  String get quickConnectScanHint =>
+      'Or scan this with a phone that\'s signed in to your server';
+
+  @override
+  String get quickConnectTapOrScanHint =>
+      'Tap to approve in your browser, or scan this with another device';
 
   @override
   String get waitingForAuthorization => 'Waiting for authorisation…';
@@ -24406,6 +24432,9 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get showDownloadsButton => 'Show Downloads Button';
+
+  @override
+  String get showLibrariesInButton => 'Show Libraries in Toolbar';
 
   @override
   String get navbarAlwaysExpanded => 'Always Expand Navbar Labels';
@@ -32897,9 +32926,6 @@ class AppLocalizationsEnGb extends AppLocalizationsEn {
 
   @override
   String get readerFontBook => 'Book';
-
-  @override
-  String get showLibrariesInButton => 'Show Libraries in Toolbar';
 
   @override
   String get favoriteMoviesRow => 'Favourite Movies';

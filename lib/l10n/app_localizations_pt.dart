@@ -1939,6 +1939,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get downloadUnwatchedMovies => 'All unwatched movies';
 
   @override
+  String get downloadAllItems => 'All items';
+
+  @override
+  String get downloadUnwatchedItems => 'All unwatched items';
+
+  @override
   String get downloadScopeLoading => 'Loading items...';
 
   @override
@@ -2321,6 +2327,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get unknown => 'Desconhecido';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
 
   @override
   String get playbackInformation => 'Informações de Reprodução';
@@ -5040,7 +5052,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get showDownloadsButton => 'Show Downloads Button';
 
   @override
-  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+  String get showLibrariesInButton =>
+      'Mostrar Bibliotecas na Barra de Ferramentas';
 
   @override
   String get showLibrariesIndividually => 'Show Libraries Individually';
@@ -5346,12 +5359,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get seconds => 'segundos';
-
-  @override
-  String get compactBannerEnabled => 'Compact Banner';
-
-  @override
-  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
 
   @override
   String get mediaBarMode => 'Estilo da barra de mídia';
@@ -12918,9 +12925,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsSkip => 'Pular';
 
   @override
-  String get settingsDelayedSkip => 'Delayed Skip';
-
-  @override
   String get settingsDoNothing => 'Não faça nada';
 
   @override
@@ -16298,6 +16302,16 @@ class AppLocalizationsPt extends AppLocalizations {
       'Opções de Ordenação da Lista de Reprodução';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
   String get resetSort => 'Redefinir Ordenação';
 
   @override
@@ -16904,16 +16918,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'Part of';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'S$season · E$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · E$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17683,6 +17687,21 @@ class AppLocalizationsPt extends AppLocalizations {
       'Player routing, external players, and mpv';
 
   @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
   String get settingsAccountSubtitle =>
       'Sign-in, PIN code, Kids Mode, parental controls, and settings sync';
 
@@ -18240,10 +18259,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUi => 'Video player';
-
-  @override
-  String get settingsApplePlayerUiDescription =>
-      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => 'Standard';
@@ -20420,41 +20435,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'The server is still syncing. The new timing shows the next time the subtitles load.';
 
   @override
-  String get unknownSize => 'Unknown Size';
-
-  @override
-  String get unknownCodec => 'Unknown Codec';
-
-  @override
-  String get showLibrariesInButton =>
-      'Mostrar Bibliotecas na Barra de Ferramentas';
-
-  @override
-  String playlistSortPill(String sort) {
-    return 'Sort: $sort';
-  }
-
-  @override
-  String playlistFilterPill(String filter) {
-    return 'Filter: $filter';
-  }
-
-  @override
-  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
-
-  @override
-  String get advancedPlaybackTranscodeHigh =>
-      'Transcode Stream: High Quality (1080p)';
-
-  @override
-  String get advancedPlaybackTranscodeMedium =>
-      'Transcode Stream: Medium Quality (720p)';
-
-  @override
-  String get advancedPlaybackTranscodeLow =>
-      'Transcode Stream: Low Quality (480p)';
-
-  @override
   String get favoriteMoviesRow => 'Favorite Movies';
 
   @override
@@ -20477,6 +20457,32 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get favoriteSongsRow => 'Favorite Songs';
+
+  @override
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+
+  @override
+  String get compactBannerEnabled => 'Compact Banner';
+
+  @override
+  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
+
+  @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
+  String marqueeSeasonEpisode(int season, int episode) {
+    return 'S$season · E$episode';
+  }
+
+  @override
+  String marqueeSeasonEpisodeRange(int season, int first, int last) {
+    return 'S$season · E$first-$last';
+  }
+
+  @override
+  String get settingsApplePlayerUiDescription =>
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -20506,6 +20512,15 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get animeMarkerSubbedAndDubbed => 'Legendado/Dublado';
+
+  @override
+  String get animeMarkerSubbedShort => 'Sub';
+
+  @override
+  String get animeMarkerDubbedShort => 'Dublado';
+
+  @override
+  String get animeMarkerSubbedAndDubbedShort => 'Sub e Dublado';
 
   @override
   String get animeMarkerPending => 'Pendente';
@@ -20884,6 +20899,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get detailScreenStyleMinimalist => 'Minimalista';
+
+  @override
+  String get detailScreenStyleStage => 'Palco';
 
   @override
   String get detailScreenStylePremiere => 'Estreia';
@@ -22321,6 +22339,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get carServerUnreachable => 'Não foi possível acessar seu servidor';
 
   @override
+  String get carInstantMix => 'Mix instantâneo';
+
+  @override
   String downloadsCount(int count) {
     return '$count downloads';
   }
@@ -22501,6 +22522,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get unknown => 'Desconhecido';
+
+  @override
+  String get unknownCodec => 'Codec desconhecido';
 
   @override
   String get playbackInformation => 'Informações de reprodução';
@@ -24927,6 +24951,10 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get showDownloadsButton => 'Mostrar botão de downloads';
 
   @override
+  String get showLibrariesInButton =>
+      'Mostrar bibliotecas na barra de ferramentas';
+
+  @override
   String get navbarAlwaysExpanded =>
       'Sempre expandir os rótulos da barra de navegação';
 
@@ -25379,6 +25407,19 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get combineBothRows =>
       'Combine as duas linhas em uma única seção inicial';
+
+  @override
+  String get continueWatchingDefaultAction => 'Ação Padrão';
+
+  @override
+  String get continueWatchingDefaultActionDescription =>
+      'O que acontece ao selecionar Continuar Assistindo ou Próximo';
+
+  @override
+  String get goToDetailsScreen => 'Ir para Detalhes';
+
+  @override
+  String get playImmediately => 'Tocar imediatamente';
 
   @override
   String get nextUpMaxDays => 'Máximo de dias para Próximos';
@@ -26100,6 +26141,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get keep => 'Manter';
+
+  @override
+  String get removeRequest => 'Remover Pedido';
 
   @override
   String get itemNotFoundInLibrary =>
@@ -31674,6 +31718,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String get contextMenuRemoveFromFavorites => 'Remover dos Favoritos';
 
   @override
+  String get contextMenuGoToSeason => 'Ir para Temporada';
+
+  @override
   String get contextMenuGoToSeries => 'Ir para a série';
 
   @override
@@ -32488,6 +32535,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get homeRowsStyleModern => 'Moderno';
+
+  @override
+  String get homeRowsStyleCarousel => 'Carrossel';
 
   @override
   String get homeRowsSection => 'Linhas iniciais';
@@ -35047,6 +35097,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
       'Uma tela de detalhes limpa e com menos elementos visuais';
 
   @override
+  String get setupStyleStage => 'Palco';
+
+  @override
   String get setupStylePremiere => 'Estreia';
 
   @override
@@ -35058,6 +35111,14 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get setupNavbarStyleQuestion =>
       'Qual estilo de barra de navegação você prefere?';
+
+  @override
+  String get setupTopNavbarStyleQuestion =>
+      'Qual deve ser a aparência da barra do topo?';
+
+  @override
+  String get setupSidebarStyleQuestion =>
+      'Qual deve ser a aparência da barra lateral?';
 
   @override
   String get setupNavbarStyleDockHint =>
@@ -35093,6 +35154,45 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get setupCurrent => 'Atual';
+
+  @override
+  String get setupTvHint =>
+      'Cima e baixo para prever · OK para selecionar · Voltar duas vezes pula';
+
+  @override
+  String get setupNavbarTopHint => 'Abas ao longo do topo da tela.';
+
+  @override
+  String get setupNavbarLeftHint =>
+      'Uma fina barra de ícones no lado esquerdo.';
+
+  @override
+  String get setupMediaBarMoonfinHint =>
+      'Arte grande com título, detalhes e visão geral ao longo dela.';
+
+  @override
+  String get setupMediaBarMakdHint =>
+      'Arte grande precedida por um grande logo do título.';
+
+  @override
+  String get setupMediaBarBookshelfHint =>
+      'Títulos aparecem como livros em uma prateleira, com o destacado aparente.';
+
+  @override
+  String get setupMediaBarGalleryHint =>
+      'Título em destaque aberto, com os próximos alinhados ao seu lado.';
+
+  @override
+  String get setupMediaBarBannerHint =>
+      'Um banner mais curto sobre as linhas, para que a tela acomode mais deles.';
+
+  @override
+  String get setupMediaBarAyaHint =>
+      'Arte primeiro em um painel emoldurado, com suas linhas logo abaixo.';
+
+  @override
+  String get setupMediaBarOffHint =>
+      'Sem área de destaque. A tela inicial abre direto nas suas linhas.';
 
   @override
   String get runSetupAgain => 'Executar configuração novamente';
@@ -35878,13 +35978,6 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get shufflePickAllLibraries => 'Excluir de todas as bibliotecas';
-
-  @override
-  String get unknownCodec => 'Codec desconhecido';
-
-  @override
-  String get showLibrariesInButton =>
-      'Mostrar bibliotecas na barra de ferramentas';
 
   @override
   String get favoriteMoviesRow => 'Filmes favoritos';
@@ -37888,6 +37981,9 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get unknown => 'Desconhecido';
+
+  @override
+  String get unknownCodec => 'Codec desconhecido';
 
   @override
   String get playbackInformation => 'Informações de reprodução';
@@ -40271,6 +40367,10 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get showDownloadsButton => 'Mostrar botão Transferências';
+
+  @override
+  String get showLibrariesInButton =>
+      'Mostrar bibliotecas na barra de ferramentas';
 
   @override
   String get navbarAlwaysExpanded =>
@@ -49605,13 +49705,6 @@ class AppLocalizationsPtPt extends AppLocalizationsPt {
 
   @override
   String get readerZoom => 'Zoom';
-
-  @override
-  String get unknownCodec => 'Codec desconhecido';
-
-  @override
-  String get showLibrariesInButton =>
-      'Mostrar bibliotecas na barra de ferramentas';
 
   @override
   String get favoriteMoviesRow => 'Filmes favoritos';

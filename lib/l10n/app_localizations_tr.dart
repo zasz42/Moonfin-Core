@@ -313,7 +313,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String detailScreenStyleTreeDescription(String themeName) {
-    return 'Used for music, books and playlists while $themeName\'s layout is on';
+    return '$themeName düzeni açıkken müzik, kitap ve oynatma listeleri için kullanılır';
   }
 
   @override
@@ -1935,6 +1935,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get downloadUnwatchedMovies => 'Tüm izlenmemiş filmler';
 
   @override
+  String get downloadAllItems => 'Tüm ögeler';
+
+  @override
+  String get downloadUnwatchedItems => 'Tüm izlenmemiş ögeler';
+
+  @override
   String get downloadScopeLoading => 'Öğeler yükleniyor...';
 
   @override
@@ -2315,6 +2321,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get unknown => 'Bilinmiyor';
+
+  @override
+  String get unknownSize => 'Bilinmeyen Boyut';
+
+  @override
+  String get unknownCodec => 'Bilinmeyen Kodek';
 
   @override
   String get playbackInformation => 'Oynatma Bilgileri';
@@ -3110,12 +3122,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String seasonEpisodeLabel(int season, int episode) {
-    return 'S$season E$episode';
+    return 'S$season:E$episode';
   }
 
   @override
   String seasonEpisodeRangeLabel(int season, int first, int last) {
-    return 'S$season B$first-$last';
+    return 'S$season:B$first-$last';
   }
 
   @override
@@ -5033,7 +5045,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get showDownloadsButton => 'İndirilenler Butonunu Göster';
 
   @override
-  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+  String get showLibrariesInButton => 'Kitaplıkları Göster Butonu';
 
   @override
   String get showLibrariesIndividually => 'Kütüphaneleri Tek Tek Göster';
@@ -5341,12 +5353,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get seconds => 'saniye';
-
-  @override
-  String get compactBannerEnabled => 'Compact Banner';
-
-  @override
-  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
 
   @override
   String get mediaBarMode => 'Medya Çubuğu Stili';
@@ -12892,9 +12898,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsSkip => 'Atla';
 
   @override
-  String get settingsDelayedSkip => 'Delayed Skip';
-
-  @override
   String get settingsDoNothing => 'Hiçbir şey yapma';
 
   @override
@@ -13084,7 +13087,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu sunucudaki arkadaşlarınızla tam eşzamanlı olarak izleyin';
 
   @override
-  String get settingsSyncplayButton => 'İzleme Partileri Düğmesi';
+  String get settingsSyncplayButton => 'İzleme Partilerini Göster Düğmesi';
 
   @override
   String get settingsSyncplayButtonSubtitle =>
@@ -16264,6 +16267,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get playlistSortOptions => 'Oynatma Listesi Sıralama Seçenekleri';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sıralama: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filtre: $filter';
+  }
+
+  @override
   String get resetSort => 'Sıralamayı Sıfırla';
 
   @override
@@ -16872,16 +16885,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'Dahil olduğu koleksiyonlar';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'S$season · B$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · B$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17656,6 +17659,21 @@ class AppLocalizationsTr extends AppLocalizations {
       'Oynatıcı yönlendirme, harici oynatıcılar ve mpv';
 
   @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Harici Oynatıcıda Aç';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Akışı Dönüştür: Yüksek Kalite (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Akışı Dönüştür: Orta Kalite (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Akışı Dönüştür: Düşük Kalite (480p)';
+
+  @override
   String get settingsAccountSubtitle =>
       'Oturum açma, PIN kodu, Çocuk Modu, ebeveyn denetimleri ve ayar eşitleme';
 
@@ -18211,10 +18229,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsApplePlayerUi => 'Video oynatıcı';
 
   @override
-  String get settingsApplePlayerUiDescription =>
-      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
-
-  @override
   String get settingsApplePlayerUiStandard => 'Standart';
 
   @override
@@ -18315,7 +18329,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String recordPromptSameEpisode(int season, int episode) {
-    return 'Aynı bölüm (S${season}E$episode)';
+    return 'Aynı bölüm (S$season:E$episode)';
   }
 
   @override
@@ -20404,60 +20418,52 @@ class AppLocalizationsTr extends AppLocalizations {
       'Sunucu hâlâ eşitliyor. Yeni zamanlama, altyazılar bir sonraki yüklendiğinde görünür.';
 
   @override
-  String get unknownSize => 'Unknown Size';
+  String get favoriteMoviesRow => 'Favori Filmler';
 
   @override
-  String get unknownCodec => 'Unknown Codec';
+  String get favoriteSeriesRow => 'Favori Diziler';
 
   @override
-  String get showLibrariesInButton => 'Kitaplıkları Araç Çubuğunda Göster';
+  String get favoriteEpisodesRow => 'Favori Bölümler';
 
   @override
-  String playlistSortPill(String sort) {
-    return 'Sort: $sort';
+  String get favoritePeopleRow => 'Favori Kişiler';
+
+  @override
+  String get favoriteArtistsRow => 'Favori Sanatçılar';
+
+  @override
+  String get favoriteMusicVideosRow => 'Favori Müzik Videoları';
+
+  @override
+  String get favoriteAlbumsRow => 'Favori Albümler';
+
+  @override
+  String get favoriteSongsRow => 'Favori Şarkılar';
+
+  @override
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+
+  @override
+  String get compactBannerEnabled => 'Compact Banner';
+
+  @override
+  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
+
+  @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
+  String marqueeSeasonEpisode(int season, int episode) {
+    return 'S$season · B$episode';
   }
 
   @override
-  String playlistFilterPill(String filter) {
-    return 'Filter: $filter';
+  String marqueeSeasonEpisodeRange(int season, int first, int last) {
+    return 'S$season · B$first-$last';
   }
 
   @override
-  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
-
-  @override
-  String get advancedPlaybackTranscodeHigh =>
-      'Transcode Stream: High Quality (1080p)';
-
-  @override
-  String get advancedPlaybackTranscodeMedium =>
-      'Transcode Stream: Medium Quality (720p)';
-
-  @override
-  String get advancedPlaybackTranscodeLow =>
-      'Transcode Stream: Low Quality (480p)';
-
-  @override
-  String get favoriteMoviesRow => 'Favorite Movies';
-
-  @override
-  String get favoriteSeriesRow => 'Favorite Series';
-
-  @override
-  String get favoriteEpisodesRow => 'Favorite Episodes';
-
-  @override
-  String get favoritePeopleRow => 'Favorite People';
-
-  @override
-  String get favoriteArtistsRow => 'Favorite Artists';
-
-  @override
-  String get favoriteMusicVideosRow => 'Favorite Music Videos';
-
-  @override
-  String get favoriteAlbumsRow => 'Favorite Albums';
-
-  @override
-  String get favoriteSongsRow => 'Favorite Songs';
+  String get settingsApplePlayerUiDescription =>
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 }

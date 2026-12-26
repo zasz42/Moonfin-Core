@@ -17,6 +17,7 @@ import '../../util/focus/key_event_utils.dart';
 import '../../util/item_watch_state.dart';
 import '../../util/focus/scroll_utils.dart';
 import 'anime_marker_badge.dart';
+import 'bidi_text.dart';
 import 'bounded_network_image.dart';
 import 'focus/glass_focus_halo.dart';
 import 'marquee_text.dart';
@@ -412,7 +413,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
             style: titleStyle,
             spans: spans,
           )
-        : Text.rich(
+        : BidiText.rich(
             TextSpan(style: titleStyle, children: spans),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -564,7 +565,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                       width: cardWidth,
                       child: showMarquee
                           ? MarqueeText(text: widget.title!, style: titleStyle)
-                          : Text(
+                          : BidiText(
                               widget.title!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -585,7 +586,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                               text: widget.subtitle!,
                               style: subtitleStyle,
                             )
-                          : Text(
+                          : BidiText(
                               widget.subtitle!,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -595,7 +596,7 @@ class _MediaCardState extends State<MediaCard> with FocusStateMixin {
                   if (widget.description != null)
                     SizedBox(
                       width: cardWidth,
-                      child: Text(
+                      child: BidiText(
                         widget.description!,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,

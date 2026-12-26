@@ -2205,6 +2205,9 @@
     "description": "Status label shown while a finished download is being moved to its final location and validated"
   },
   "queuedDownload": "Queued",
+  "@queuedDownload": {
+    "description": "Status label for a download waiting in the queue for a free download slot"
+  },
   "queuedMoreCount": "{count, plural, =1{1 more queued} other{{count} more queued}}",
   "@queuedMoreCount": {
     "description": "Row under the active downloads list standing in for queued items not shown individually",
@@ -2213,9 +2216,6 @@
         "type": "int"
       }
     }
-  },
-  "@queuedDownload": {
-    "description": "Status label for a download waiting in the queue for a free download slot"
   },
   "downloadAll": "Download All",
   "@downloadAll": {
@@ -2396,6 +2396,9 @@
     "description": "Subtitle for the download subtitles option"
   },
   "downloadSubtitles": "Download Subtitles",
+  "@downloadSubtitles": {
+    "description": "Dialog title for downloading remote subtitles"
+  },
   "searchingSubtitles": "Searching for subtitles…",
   "@searchingSubtitles": {
     "description": "Shown while a remote subtitle search is running"
@@ -2407,9 +2410,6 @@
   "downloadingSubtitle": "Downloading subtitle…",
   "@downloadingSubtitle": {
     "description": "Shown while a chosen subtitle is downloaded and the server is picking it up"
-  },
-  "@downloadSubtitles": {
-    "description": "Dialog title for downloading remote subtitles"
   },
   "selectedSubtitleInvalid": "The selected subtitle is invalid.",
   "@selectedSubtitleInvalid": {
@@ -2505,6 +2505,14 @@
   "downloadUnwatchedMovies": "All unwatched movies",
   "@downloadUnwatchedMovies": {
     "description": "Download scope option: only collection movies not yet marked as watched"
+  },
+  "downloadAllItems": "All items",
+  "@downloadAllItems": {
+    "description": "Download scope option: everything in a collection that mixes movies, episodes or other kinds"
+  },
+  "downloadUnwatchedItems": "All unwatched items",
+  "@downloadUnwatchedItems": {
+    "description": "Download scope option: only the items of a mixed collection not yet marked as watched"
   },
   "downloadScopeLoading": "Loading items...",
   "@downloadScopeLoading": {
@@ -3113,6 +3121,14 @@
   "unknown": "Unknown",
   "@unknown": {
     "description": "Fallback label for unknown items"
+  },
+  "unknownSize": "Unknown Size",
+  "@unknownSize": {
+    "description": "File size on a details page's file information when the server reported none"
+  },
+  "unknownCodec": "Unknown Codec",
+  "@unknownCodec": {
+    "description": "Video codec on a details page's file information when the server reported none"
   },
   "playbackInformation": "Playback Information",
   "@playbackInformation": {
@@ -6220,12 +6236,12 @@
     "description": "Label for the secondary subtitle selection slot"
   },
   "secondarySubtitleTrack": "Secondary Subtitles",
+  "@secondarySubtitleTrack": {
+    "description": "Title of the picker for the secondary subtitle track"
+  },
   "secondaryDelayAdjustment": "Secondary Delay Adjustment",
   "@secondaryDelayAdjustment": {
     "description": "Title of the secondary subtitle delay menu. This adjustment is added to the primary subtitle delay."
-  },
-  "@secondarySubtitleTrack": {
-    "description": "Title of the picker for the secondary subtitle track"
   },
   "decreaseValue": "Decrease {setting}",
   "@decreaseValue": {
@@ -6650,8 +6666,8 @@
   "@showDownloadsButton": {
     "description": "Setting for showing downloads button"
   },
-  "showLibrariesInToolbar": "Show Libraries in Toolbar",
-  "@showLibrariesInToolbar": {
+  "showLibrariesInButton": "Show Libraries Button",
+  "@showLibrariesInButton": {
     "description": "Setting for showing libraries in toolbar"
   },
   "showLibrariesIndividually": "Show Libraries Individually",
@@ -7027,14 +7043,6 @@
   "seconds": "seconds",
   "@seconds": {
     "description": "Time unit label in seconds"
-  },
-  "compactBannerEnabled": "Compact Banner",
-  "@compactBannerEnabled": {
-    "description": "Use the compact 16:9 banner layout on TV."
-  },
-  "compactBannerUpcomingReleases": "Upcoming Releases Rail",
-  "@compactBannerUpcomingReleases": {
-    "description": "Show Radarr and Sonarr upcoming releases beside the compact banner."
   },
   "mediaBarMode": "Media Bar Style",
   "@mediaBarMode": {
@@ -9955,6 +9963,13 @@
   "adminDeleteDevice": "Delete Device",
   "adminDeviceDeleted": "Device deleted",
   "adminDeviceDeleteFailed": "Failed to delete device: {error}",
+  "@adminDeviceDeleteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "adminRemoveDeviceConfirm": "Remove device \"{name}\"? The user will need to sign in again on this device.",
   "@adminRemoveDeviceConfirm": {
     "placeholders": {
@@ -9978,13 +9993,6 @@
     "placeholders": {
       "count": {
         "type": "int"
-      }
-    }
-  },
-  "@adminDeviceDeleteFailed": {
-    "placeholders": {
-      "error": {
-        "type": "String"
       }
     }
   },
@@ -12553,6 +12561,9 @@
   "settingsCheckForUpdates": "Check for Updates",
   "settingsCheckForUpdatesSubtitle": "Check for the latest Moonfin release",
   "settingsBoth": "Both",
+  "@settingsBoth": {
+    "description": "Option label to show both progress bar and countdown timer on media segment countdown overlay"
+  },
   "settingsShuffleContentTypeFilter": "Shuffle Content Type Filter",
   "settingsAudioPreferencesSubtitle": "Audio tracks, processing, and passthrough options",
   "settingsAutomationAndQueueSubtitle": "Automated playback and sequencing",
@@ -12579,9 +12590,6 @@
   "@settingsTimer": {
     "description": "Option label to show only countdown timer on media segment countdown overlay"
   },
-  "@settingsBoth": {
-    "description": "Option label to show both progress bar and countdown timer on media segment countdown overlay"
-  },
   "settingsNone": "None",
   "@settingsNone": {
     "description": "Option label to hide all decorations on media segment countdown overlay"
@@ -12593,10 +12601,6 @@
   "settingsSkipButtonAutoHideDescription": "Automatically dismiss the skip intro and outro button after a few seconds.",
   "settingsPromptUser": "Prompt User",
   "settingsSkip": "Skip",
-  "settingsDelayedSkip": "Delayed Skip",
-  "@settingsDelayedSkip": {
-    "description": "Playback segment action that automatically skips after a 10-second delay"
-  },
   "settingsDoNothing": "Do Nothing",
   "settingsMaxBitrateDescription": "Cap the streaming bitrate. Content above this threshold will be transcoded to fit.",
   "settingsMaxResolutionDescription": "Limit the maximum resolution the player will request. Higher-resolution content will be transcoded down.",
@@ -15604,6 +15608,24 @@
     }
   },
   "playlistSortOptions": "Playlist Sort Options",
+  "playlistSortPill": "Sort: {sort}",
+  "@playlistSortPill": {
+    "description": "Button above a playlist's entries showing the order they're in. {sort} is the order, such as Date Added",
+    "placeholders": {
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "playlistFilterPill": "Filter: {filter}",
+  "@playlistFilterPill": {
+    "description": "Button above a playlist's entries showing what's filtered. {filter} is the summary, such as All or Unplayed",
+    "placeholders": {
+      "filter": {
+        "type": "String"
+      }
+    }
+  },
   "resetSort": "Reset Sort",
   "rewatchSeasonEpisode": "Rewatch S{season}:E{episode}",
   "@rewatchSeasonEpisode": {
@@ -16339,33 +16361,6 @@
   "marqueePartOf": "Part of",
   "@marqueePartOf": {
     "description": "Title of the row of collections a title belongs to, first row of the Similar tab on the Marquee details page"
-  },
-  "marqueeSeasonEpisode": "S{season} · E{episode}",
-  "@marqueeSeasonEpisode": {
-    "description": "Short season and episode number on the Marquee details page, on the Play ticket and under the logo, like S2 · E3",
-    "placeholders": {
-      "season": {
-        "type": "int"
-      },
-      "episode": {
-        "type": "int"
-      }
-    }
-  },
-  "marqueeSeasonEpisodeRange": "S{season} · E{first}-{last}",
-  "@marqueeSeasonEpisodeRange": {
-    "description": "Short season and episode number for one file holding several episodes, on the Marquee details page, like S2 · E3-4",
-    "placeholders": {
-      "season": {
-        "type": "int"
-      },
-      "first": {
-        "type": "int"
-      },
-      "last": {
-        "type": "int"
-      }
-    }
   },
   "marqueeEpisodeNumber": "E{episode}",
   "@marqueeEpisodeNumber": {
@@ -17348,6 +17343,22 @@
   "@advancedPlaybackSubtitle": {
     "description": "Subtitle for the Advanced Playback entry"
   },
+  "advancedPlaybackOpenInExternalPlayer": "Open in External Player",
+  "@advancedPlaybackOpenInExternalPlayer": {
+    "description": "Option in the Advanced Playback menu a long press on Play opens, which hands the title to the external player app"
+  },
+  "advancedPlaybackTranscodeHigh": "Transcode Stream: High Quality (1080p)",
+  "@advancedPlaybackTranscodeHigh": {
+    "description": "Option in the Advanced Playback menu a long press on Play opens, which plays a 1080p transcode"
+  },
+  "advancedPlaybackTranscodeMedium": "Transcode Stream: Medium Quality (720p)",
+  "@advancedPlaybackTranscodeMedium": {
+    "description": "Option in the Advanced Playback menu a long press on Play opens, which plays a 720p transcode"
+  },
+  "advancedPlaybackTranscodeLow": "Transcode Stream: Low Quality (480p)",
+  "@advancedPlaybackTranscodeLow": {
+    "description": "Option in the Advanced Playback menu a long press on Play opens, which plays a 480p transcode"
+  },
   "settingsAccountSubtitle": "Sign-in, PIN code, Kids Mode, parental controls, and settings sync",
   "@settingsAccountSubtitle": {
     "description": "Subtitle for the Account settings root entry"
@@ -17667,6 +17678,9 @@
     "description": "Playback information row label: the Live TV program on now"
   },
   "playbackInfoWhy": "Why",
+  "@playbackInfoWhy": {
+    "description": "Playback information row label: why the server isn't sending the original file as is"
+  },
   "playbackInfoServerCompatibilityCheck": "Server compatibility check",
   "@playbackInfoServerCompatibilityCheck": {
     "description": "Playback information row label for reasons retained from a server compatibility check during live relay"
@@ -17674,9 +17688,6 @@
   "playbackInfoBitrateUnavailable": "Bitrate unavailable",
   "@playbackInfoBitrateUnavailable": {
     "description": "Playback information value when an incomplete live source prevents a reliable aggregate bitrate"
-  },
-  "@playbackInfoWhy": {
-    "description": "Playback information row label: why the server isn't sending the original file as is"
   },
   "playbackInfoQualityLimit": "Quality Limit",
   "@playbackInfoQualityLimit": {
@@ -18115,10 +18126,6 @@
   "settingsApplePlayerUi": "Video player",
   "@settingsApplePlayerUi": {
     "description": "Settings label on iPhone, iPad, Apple TV and Mac for choosing which player plays video"
-  },
-  "settingsApplePlayerUiDescription": "The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV",
-  "@settingsApplePlayerUiDescription": {
-    "description": "Settings description for the video player choice, listing what the native Apple style player lacks"
   },
   "settingsApplePlayerUiStandard": "Standard",
   "@settingsApplePlayerUiStandard": {
@@ -20905,52 +20912,6 @@
   "@subtitleSyncStillRunning": {
     "description": "Silo subtitle sync: Moonfin stopped following a job that was still running"
   },
-  "unknownSize": "Unknown Size",
-  "@unknownSize": {
-    "description": "File size on a details page's file information when the server reported none"
-  },
-  "unknownCodec": "Unknown Codec",
-  "@unknownCodec": {
-    "description": "Video codec on a details page's file information when the server reported none"
-  },
-  "showLibrariesInButton": "Show Libraries Button",
-  "@showLibrariesInButton": {
-    "description": "Setting for showing libraries in toolbar"
-  },
-  "playlistSortPill": "Sort: {sort}",
-  "@playlistSortPill": {
-    "description": "Button above a playlist's entries showing the order they're in. {sort} is the order, such as Date Added",
-    "placeholders": {
-      "sort": {
-        "type": "String"
-      }
-    }
-  },
-  "playlistFilterPill": "Filter: {filter}",
-  "@playlistFilterPill": {
-    "description": "Button above a playlist's entries showing what's filtered. {filter} is the summary, such as All or Unplayed",
-    "placeholders": {
-      "filter": {
-        "type": "String"
-      }
-    }
-  },
-  "advancedPlaybackOpenInExternalPlayer": "Open in External Player",
-  "@advancedPlaybackOpenInExternalPlayer": {
-    "description": "Option in the Advanced Playback menu a long press on Play opens, which hands the title to the external player app"
-  },
-  "advancedPlaybackTranscodeHigh": "Transcode Stream: High Quality (1080p)",
-  "@advancedPlaybackTranscodeHigh": {
-    "description": "Option in the Advanced Playback menu a long press on Play opens, which plays a 1080p transcode"
-  },
-  "advancedPlaybackTranscodeMedium": "Transcode Stream: Medium Quality (720p)",
-  "@advancedPlaybackTranscodeMedium": {
-    "description": "Option in the Advanced Playback menu a long press on Play opens, which plays a 720p transcode"
-  },
-  "advancedPlaybackTranscodeLow": "Transcode Stream: Low Quality (480p)",
-  "@advancedPlaybackTranscodeLow": {
-    "description": "Option in the Advanced Playback menu a long press on Play opens, which plays a 480p transcode"
-  },
   "favoriteMoviesRow": "Favorite Movies",
   "@favoriteMoviesRow": {
     "description": "Title of the home screen row with favorite movies"
@@ -20982,5 +20943,52 @@
   "favoriteSongsRow": "Favorite Songs",
   "@favoriteSongsRow": {
     "description": "Title of the home screen row with favorite songs"
+  },
+  "showLibrariesInToolbar": "Show Libraries in Toolbar",
+  "@showLibrariesInToolbar": {
+    "description": "Setting for showing libraries in toolbar"
+  },
+  "compactBannerEnabled": "Compact Banner",
+  "@compactBannerEnabled": {
+    "description": "Use the compact 16:9 banner layout on TV."
+  },
+  "compactBannerUpcomingReleases": "Upcoming Releases Rail",
+  "@compactBannerUpcomingReleases": {
+    "description": "Show Radarr and Sonarr upcoming releases beside the compact banner."
+  },
+  "settingsDelayedSkip": "Delayed Skip",
+  "@settingsDelayedSkip": {
+    "description": "Playback segment action that automatically skips after a 10-second delay"
+  },
+  "marqueeSeasonEpisode": "S{season} · E{episode}",
+  "@marqueeSeasonEpisode": {
+    "description": "Short season and episode number on the Marquee details page, on the Play ticket and under the logo, like S2 · E3",
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
+  "marqueeSeasonEpisodeRange": "S{season} · E{first}-{last}",
+  "@marqueeSeasonEpisodeRange": {
+    "description": "Short season and episode number for one file holding several episodes, on the Marquee details page, like S2 · E3-4",
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsApplePlayerUiDescription": "The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV",
+  "@settingsApplePlayerUiDescription": {
+    "description": "Settings description for the video player choice, listing what the native Apple style player lacks"
   }
 }

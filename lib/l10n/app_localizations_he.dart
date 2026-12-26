@@ -1682,10 +1682,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get version => 'גרסה';
 
   @override
-  String get cast => 'שידור';
+  String get cast => 'שדר';
 
   @override
-  String get castMembers => 'שידור';
+  String get castMembers => 'שחקנים';
 
   @override
   String get trailer => 'טריילר';
@@ -1921,6 +1921,12 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get downloadUnwatchedMovies => 'כל הסרטים שלא נצפו';
+
+  @override
+  String get downloadAllItems => 'All items';
+
+  @override
+  String get downloadUnwatchedItems => 'All unwatched items';
 
   @override
   String get downloadScopeLoading => 'טוען פריטים...';
@@ -2249,10 +2255,10 @@ class AppLocalizationsHe extends AppLocalizations {
   String get castingToGoogleCast => 'העברה ל-Google Cast';
 
   @override
-  String get castingViaAirPlay => 'ליהוק באמצעות AirPlay';
+  String get castingViaAirPlay => 'שידור באמצעות AirPlay';
 
   @override
-  String get castingViaDlna => 'ליהוק באמצעות DLNA';
+  String get castingViaDlna => 'שידור באמצעות DLNA';
 
   @override
   String secondsCount(int seconds) {
@@ -2304,6 +2310,12 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get unknown => 'לא ידוע';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'קודק לא ידוע';
 
   @override
   String get playbackInformation => 'מידע השמעה';
@@ -3995,7 +4007,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get detailSectionLyrics => 'מילות השיר';
 
   @override
-  String get detailSectionCast => 'שידור';
+  String get detailSectionCast => 'שחקנים';
 
   @override
   String get detailSectionCastSubtitle => 'גם בעמודי אוספים';
@@ -4991,7 +5003,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get showDownloadsButton => 'הצג כפתור הורדות';
 
   @override
-  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+  String get showLibrariesInButton => 'הצג ספריות בסרגל הכלים';
 
   @override
   String get showLibrariesIndividually => 'הצג ספריות בנפרד';
@@ -5292,12 +5304,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get seconds => 'שניות';
-
-  @override
-  String get compactBannerEnabled => 'Compact Banner';
-
-  @override
-  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
 
   @override
   String get mediaBarMode => 'סגנון בר מדיה';
@@ -12227,7 +12233,7 @@ class AppLocalizationsHe extends AppLocalizations {
   String get playerTooltipPlaybackSpeed => 'מהירות השמעה';
 
   @override
-  String get playerTooltipCastControls => 'בקרות שחקנים';
+  String get playerTooltipCastControls => 'בקרות שידור';
 
   @override
   String get playerTooltipPlaybackQuality => 'קצב סיביות';
@@ -12687,9 +12693,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsSkip => 'דלג';
-
-  @override
-  String get settingsDelayedSkip => 'Delayed Skip';
 
   @override
   String get settingsDoNothing => 'אל תעשה כלום';
@@ -16011,6 +16014,16 @@ class AppLocalizationsHe extends AppLocalizations {
   String get playlistSortOptions => 'אפשרויות מיון של רשימת ההשמעה';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
   String get resetSort => 'אפס מיון';
 
   @override
@@ -16610,16 +16623,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get marqueePartOf => 'חלק מ-';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'עונה $season · פרק $episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'ע$season · פ$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17383,6 +17386,21 @@ class AppLocalizationsHe extends AppLocalizations {
   String get advancedPlaybackSubtitle => 'ניתוב נגנים, נגנים חיצוניים ו-mpv';
 
   @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
   String get settingsAccountSubtitle =>
       'התחברות, קוד PIN, מצב ילדים, בקרת הורים וסנכרון הגדרות';
 
@@ -17930,10 +17948,6 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUi => 'נגן וידאו';
-
-  @override
-  String get settingsApplePlayerUiDescription =>
-      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => 'רגיל';
@@ -20080,40 +20094,6 @@ class AppLocalizationsHe extends AppLocalizations {
       'השרת עדיין מסנכרן. התזמון החדש יופיע בפעם הבאה שהכתוביות ייטענו.';
 
   @override
-  String get unknownSize => 'Unknown Size';
-
-  @override
-  String get unknownCodec => 'קודק לא ידוע';
-
-  @override
-  String get showLibrariesInButton => 'הצג ספריות בסרגל הכלים';
-
-  @override
-  String playlistSortPill(String sort) {
-    return 'Sort: $sort';
-  }
-
-  @override
-  String playlistFilterPill(String filter) {
-    return 'Filter: $filter';
-  }
-
-  @override
-  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
-
-  @override
-  String get advancedPlaybackTranscodeHigh =>
-      'Transcode Stream: High Quality (1080p)';
-
-  @override
-  String get advancedPlaybackTranscodeMedium =>
-      'Transcode Stream: Medium Quality (720p)';
-
-  @override
-  String get advancedPlaybackTranscodeLow =>
-      'Transcode Stream: Low Quality (480p)';
-
-  @override
   String get favoriteMoviesRow => 'סרטים מועדפים';
 
   @override
@@ -20136,4 +20116,30 @@ class AppLocalizationsHe extends AppLocalizations {
 
   @override
   String get favoriteSongsRow => 'שירים מועדפים';
+
+  @override
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+
+  @override
+  String get compactBannerEnabled => 'Compact Banner';
+
+  @override
+  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
+
+  @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
+  String marqueeSeasonEpisode(int season, int episode) {
+    return 'עונה $season · פרק $episode';
+  }
+
+  @override
+  String marqueeSeasonEpisodeRange(int season, int first, int last) {
+    return 'ע$season · פ$first-$last';
+  }
+
+  @override
+  String get settingsApplePlayerUiDescription =>
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 }

@@ -1900,6 +1900,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get downloadUnwatchedMovies => '시청하지 않은 모든 영화';
 
   @override
+  String get downloadAllItems => 'All items';
+
+  @override
+  String get downloadUnwatchedItems => 'All unwatched items';
+
+  @override
   String get downloadScopeLoading => '항목을 불러오는 중...';
 
   @override
@@ -2278,6 +2284,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get unknown => '알 수 없음';
+
+  @override
+  String get unknownSize => 'Unknown Size';
+
+  @override
+  String get unknownCodec => 'Unknown Codec';
 
   @override
   String get playbackInformation => '재생 정보';
@@ -4926,7 +4938,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get showDownloadsButton => '다운로드 버튼 표시';
 
   @override
-  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+  String get showLibrariesInButton => '툴바에 라이브러리 표시';
 
   @override
   String get showLibrariesIndividually => '라이브러리 개별 표시';
@@ -5225,12 +5237,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get seconds => '초';
-
-  @override
-  String get compactBannerEnabled => 'Compact Banner';
-
-  @override
-  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
 
   @override
   String get mediaBarMode => '미디어 바 스타일';
@@ -12477,9 +12483,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSkip => '건너뛰기';
 
   @override
-  String get settingsDelayedSkip => 'Delayed Skip';
-
-  @override
   String get settingsDoNothing => '아무것도 하지 않음';
 
   @override
@@ -15725,6 +15728,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get playlistSortOptions => '재생목록 정렬 옵션';
 
   @override
+  String playlistSortPill(String sort) {
+    return 'Sort: $sort';
+  }
+
+  @override
+  String playlistFilterPill(String filter) {
+    return 'Filter: $filter';
+  }
+
+  @override
   String get resetSort => '정렬 초기화';
 
   @override
@@ -16309,16 +16322,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get marqueePartOf => '포함된 컬렉션';
-
-  @override
-  String marqueeSeasonEpisode(int season, int episode) {
-    return 'S$season · E$episode';
-  }
-
-  @override
-  String marqueeSeasonEpisodeRange(int season, int first, int last) {
-    return 'S$season · E$first-$last';
-  }
 
   @override
   String marqueeEpisodeNumber(int episode) {
@@ -17067,6 +17070,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get advancedPlaybackSubtitle => '플레이어 라우팅, 외부 플레이어 및 mpv';
 
   @override
+  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
+
+  @override
+  String get advancedPlaybackTranscodeHigh =>
+      'Transcode Stream: High Quality (1080p)';
+
+  @override
+  String get advancedPlaybackTranscodeMedium =>
+      'Transcode Stream: Medium Quality (720p)';
+
+  @override
+  String get advancedPlaybackTranscodeLow =>
+      'Transcode Stream: Low Quality (480p)';
+
+  @override
   String get settingsAccountSubtitle => '로그인, PIN 코드, 키즈 모드, 자녀 보호 및 설정 동기화';
 
   @override
@@ -17599,10 +17617,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsApplePlayerUi => '비디오 플레이어';
-
-  @override
-  String get settingsApplePlayerUiDescription =>
-      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 
   @override
   String get settingsApplePlayerUiStandard => '표준';
@@ -19700,40 +19714,6 @@ class AppLocalizationsKo extends AppLocalizations {
       '서버에서 계속 싱크를 맞추고 있습니다. 다음에 자막을 불러올 때 새 타이밍이 적용됩니다.';
 
   @override
-  String get unknownSize => 'Unknown Size';
-
-  @override
-  String get unknownCodec => 'Unknown Codec';
-
-  @override
-  String get showLibrariesInButton => '툴바에 라이브러리 표시';
-
-  @override
-  String playlistSortPill(String sort) {
-    return 'Sort: $sort';
-  }
-
-  @override
-  String playlistFilterPill(String filter) {
-    return 'Filter: $filter';
-  }
-
-  @override
-  String get advancedPlaybackOpenInExternalPlayer => 'Open in External Player';
-
-  @override
-  String get advancedPlaybackTranscodeHigh =>
-      'Transcode Stream: High Quality (1080p)';
-
-  @override
-  String get advancedPlaybackTranscodeMedium =>
-      'Transcode Stream: Medium Quality (720p)';
-
-  @override
-  String get advancedPlaybackTranscodeLow =>
-      'Transcode Stream: Low Quality (480p)';
-
-  @override
   String get favoriteMoviesRow => 'Favorite Movies';
 
   @override
@@ -19756,4 +19736,30 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get favoriteSongsRow => 'Favorite Songs';
+
+  @override
+  String get showLibrariesInToolbar => 'Show Libraries in Toolbar';
+
+  @override
+  String get compactBannerEnabled => 'Compact Banner';
+
+  @override
+  String get compactBannerUpcomingReleases => 'Upcoming Releases Rail';
+
+  @override
+  String get settingsDelayedSkip => 'Delayed Skip';
+
+  @override
+  String marqueeSeasonEpisode(int season, int episode) {
+    return 'S$season · E$episode';
+  }
+
+  @override
+  String marqueeSeasonEpisodeRange(int season, int first, int last) {
+    return 'S$season · E$first-$last';
+  }
+
+  @override
+  String get settingsApplePlayerUiDescription =>
+      'The native Apple style player has no casting or PiP button, and its rotation lock is only in Live TV';
 }
